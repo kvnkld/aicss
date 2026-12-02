@@ -10,6 +10,7 @@
   --si-stroke: rgba(0, 0, 0, 0.08);
   --si-stroke-active: rgba(26, 26, 26, 0.72);
   --si-ring: rgba(26, 26, 26, 0.1);
+  --si-focus: #006aff;
   --si-drop:
     0 1px 2px rgba(0, 0, 0, 0.05),
     0 2px 4px rgba(0, 0, 0, 0.02);
@@ -55,6 +56,7 @@
   --si-stroke: rgba(255, 255, 255, 0.14);
   --si-stroke-active: rgba(255, 255, 255, 0.78);
   --si-ring: rgba(255, 255, 255, 0.16);
+  --si-focus: #3d8bff;
   --si-drop: 0 1px 2px rgba(0, 0, 0, 0.12);
   --si-shadow:
     0 0 0 0.5px var(--si-stroke),
@@ -77,6 +79,7 @@
     --si-stroke: rgba(255, 255, 255, 0.14);
     --si-stroke-active: rgba(255, 255, 255, 0.78);
     --si-ring: rgba(255, 255, 255, 0.16);
+    --si-focus: #3d8bff;
     --si-drop: 0 1px 2px rgba(0, 0, 0, 0.12);
     --si-shadow:
       0 0 0 0.5px var(--si-stroke),
@@ -356,7 +359,7 @@
 .primary:active:not(:disabled)::before,
 .ghost:active::before,
 .iconBtn:active::before {
-  transform: scale(0.98);
+  transform: scale(0.99);
 }
 
 .primary:disabled {
@@ -426,9 +429,9 @@
   transform: translateY(1px);
   filter: blur(2px);
   transition:
-    opacity 0.15s ease,
-    transform 0.15s ease,
-    filter 0.15s ease;
+    opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tip[data-theme="dark"] {
@@ -452,4 +455,13 @@
     transition: none;
     animation: none;
   }
+}
+
+/* Keyboard focus: the shared AICSS ring. */
+.primary:focus-visible,
+.ghost:focus-visible,
+.iconBtn:focus-visible,
+.eye:focus-visible {
+  outline: 1.5px solid var(--si-focus);
+  outline-offset: 1.5px;
 }

@@ -46,7 +46,7 @@
 
 .stop1,
 .stop2 {
-  transition: stop-color 450ms ease;
+  transition: stop-color 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stop1 {

@@ -11,6 +11,20 @@ import {
 import s from "./ReasoningEffort.module.css";
 
 const STOPS = ["Low", "Medium", "High", "Extra High"] as const;
+const STOP_IDS = ["low", "medium", "high", "xhigh"] as const;
+
+/** The four effort levels, as ids. */
+export type ReasoningEffortLevel = (typeof STOP_IDS)[number];
+
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/** Accepts a level id or a stop index (0 to 3) and returns the index. */
+function toIndex(v: number | ReasoningEffortLevel | undefined, fallback: number) {
+  if (v === undefined) return fallback;
+  if (typeof v === "number") return clamp(Math.round(v), 0, STOPS.length - 1);
+  const i = STOP_IDS.indexOf(v);
+  return i === -1 ? fallback : i;
+}
 const MODEL = "4.7";
 const TRACK = 224;
 const HEIGHT = 32;
@@ -170,15 +184,31 @@ function shellPath(cx: number, open: number, plateauW: number) {
 }
 
 
-export function ReasoningEffort() {
+export function ReasoningEffort({
+  value,
+  defaultValue,
+  onChange,
+}: {
+  /** Controlled level, as an id ("low" to "xhigh") or a stop index. */
+  value?: number | ReasoningEffortLevel;
+  /** Starting level when uncontrolled. Defaults to Medium. */
+  defaultValue?: number | ReasoningEffortLevel;
+  /** Called once the slider settles on a different level. */
+  onChange?: (level: ReasoningEffortLevel, index: number) => void;
+} = {}) {
+  const initial = toIndex(value ?? defaultValue, 1);
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-  const valueRef = useRef(1);
-  const displayRef = useRef(1);
+  const valueRef = useRef(initial);
+  const displayRef = useRef(initial);
   const openRef = useRef(0);
   const draggingRef = useRef(false);
-  const [display, setDisplay] = useState(1);
+  const settledRef = useRef(initial);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const [settle, setSettle] = useState(0);
+  const [display, setDisplay] = useState(initial);
   const [open, setOpen] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -190,7 +220,7 @@ export function ReasoningEffort() {
   const [reveal, setReveal] = useState(0);
   const gradId = useId().replace(/:/g, "");
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
     const read = () => {
@@ -254,7 +284,24 @@ export function ReasoningEffort() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [dragging]);
+  }, [dragging, settle]);
+
+  /* A new controlled value glides to its stop, like a released drag. */
+  const controlled = value === undefined ? null : toIndex(value, 1);
+  useEffect(() => {
+    if (controlled === null || draggingRef.current) return;
+    settledRef.current = controlled;
+    if (Math.round(valueRef.current) === controlled && displayRef.current === controlled) return;
+    valueRef.current = controlled;
+    setSettle((n) => n + 1);
+  }, [controlled]);
+
+  /** Reports a settled level once, only when it actually changed. */
+  function report(next: number) {
+    if (next === settledRef.current) return;
+    settledRef.current = next;
+    onChangeRef.current?.(STOP_IDS[next], next);
+  }
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -348,6 +395,7 @@ export function ReasoningEffort() {
       /* Ignore when the event was not trusted. */
     }
     setDragging(false);
+    report(Math.round(valueRef.current));
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -361,6 +409,7 @@ export function ReasoningEffort() {
     else return;
     event.preventDefault();
     commit(next);
+    report(next);
   }
 
   const center = centerFor(display);
@@ -385,7 +434,7 @@ export function ReasoningEffort() {
   const labelX =
     (plateau.topL + plateau.topR) / 2 + (plateau.insetL - plateau.insetR) / 2;
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const w = labelRef.current?.getBoundingClientRect().width ?? 0;
     if (w > 0 && Math.abs(w - textW) > 0.4) setTextW(w);
   }, [level, theme, textW]);

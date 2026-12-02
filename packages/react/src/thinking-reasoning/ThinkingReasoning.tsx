@@ -14,8 +14,7 @@ const SENTENCES = [
 
 // Per-sentence reveal cadence (ms). Sums to ~5s of "thinking".
 const DELAYS = [700, 900, 800, 850, 800, 900];
-const THINK_MS = DELAYS.reduce((a, b) => a + b, 0);
-const ELAPSED_S = Math.max(1, Math.round(THINK_MS / 1000));
+const DEFAULT_DELAY = 800;
 const COLLAPSE_BEAT = 360;
 
 // Geometry - keep in sync with the CSS below.
@@ -24,10 +23,41 @@ const GAP = 4;
 const MAX_H = 180; // viewport grows with content up to this, then scrolls
 const FADE = 16; // top/bottom fade once the viewport is capped
 
-export function ThinkingReasoning() {
+export type ThinkingReasoningProps = {
+  /** Reasoning steps, one per line. Defaults to a demo trace. */
+  steps?: string[];
+  /** Reveal cadence per step in ms when the component plays itself. */
+  delays?: number[];
+  /**
+   * Controlled mode. While true, every step in `steps` shows as soon as it
+   * arrives; once false the trace folds into the summary.
+   */
+  thinking?: boolean;
+  /** Seconds shown in "Thought for Ns". Measured or derived when omitted. */
+  duration?: number;
+  /** Replaces the whole "Thought for Ns" summary. */
+  label?: string;
+  /** Replaces "Thinking…" while the trace streams. */
+  thinkingLabel?: string;
+};
+
+export function ThinkingReasoning({
+  steps,
+  delays,
+  thinking,
+  duration,
+  label,
+  thinkingLabel = "Thinking…",
+}: ThinkingReasoningProps = {}) {
+  const lines = steps ?? SENTENCES;
+  const controlled = thinking !== undefined;
+  const timings = delays ?? (steps ? lines.map(() => DEFAULT_DELAY) : DELAYS);
+  const playKey = lines.join("\n") + "|" + timings.join(",");
   // "thinking" | "done"
-  const [phase, setPhase] = useState("thinking");
+  const [phase, setPhase] = useState(controlled && !thinking ? "done" : "thinking");
   const [revealed, setRevealed] = useState(0);
+  const [measured, setMeasured] = useState<number | null>(null);
+  const startedAt = useRef(0);
   // While thinking the reasoning is always open; once done it folds into
   // the summary and the user can toggle it back open.
   const [open, setOpen] = useState(false);
@@ -35,26 +65,50 @@ export function ThinkingReasoning() {
   const [fade, setFade] = useState({ top: false, bottom: true });
   const viewportRef = useRef<HTMLDivElement>(null);
 
+  // Self-playing demo: reveal each step on its own beat, then fold.
   useEffect(() => {
+    if (controlled) return;
+    setPhase("thinking");
+    setRevealed(0);
+    setOpen(false);
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setRevealed(SENTENCES.length);
+      setRevealed(lines.length);
       setPhase("done");
       return;
     }
     const timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
     let t = 0;
-    DELAYS.forEach((d, i) => {
-      t += d;
+    lines.forEach((_, i) => {
+      t += timings[i] ?? DEFAULT_DELAY;
       at(t, () => setRevealed(i + 1));
     });
-    at(THINK_MS + COLLAPSE_BEAT, () => setPhase("done"));
+    at(t + COLLAPSE_BEAT, () => setPhase("done"));
     return () => timers.forEach(clearTimeout);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controlled, playKey]);
+
+  // Controlled: stream while `thinking`, measure the run, fold when it ends.
+  useEffect(() => {
+    if (!controlled) return;
+    if (thinking) {
+      startedAt.current = performance.now();
+      setMeasured(null);
+      setOpen(false);
+      setPhase("thinking");
+      return;
+    }
+    if (!startedAt.current) return;
+    setMeasured((performance.now() - startedAt.current) / 1000);
+    const id = setTimeout(() => setPhase("done"), COLLAPSE_BEAT);
+    return () => clearTimeout(id);
+  }, [controlled, thinking]);
 
   const done = phase === "done";
   const expanded = done ? open : true;
-  const count = done ? SENTENCES.length : revealed;
+  const count = done || controlled ? lines.length : revealed;
+  const totalMs = timings.slice(0, lines.length).reduce((a, b) => a + b, 0);
+  const elapsed = Math.max(1, Math.round(duration ?? measured ?? totalMs / 1000));
   const contentH = count > 0 ? count * SENT_H + (count - 1) * GAP : 0;
   const capped = contentH > MAX_H;
   const viewH = capped ? MAX_H : contentH;
@@ -96,10 +150,14 @@ export function ThinkingReasoning() {
       >
         {done ? (
           <span className={styles.trLabel}>
-            <span className={styles.trVerb}>Thought</span> for {ELAPSED_S}s
+            {label ?? (
+              <>
+                <span className={styles.trVerb}>Thought</span> for {elapsed}s
+              </>
+            )}
           </span>
         ) : (
-          <span className={styles.trLabel + " " + styles.trShimmer}>Thinking…</span>
+          <span className={styles.trLabel + " " + styles.trShimmer}>{thinkingLabel}</span>
         )}
         {done && (
           <svg className={styles.trChevron} viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
@@ -117,7 +175,7 @@ export function ThinkingReasoning() {
             onScroll={scrollable ? onScroll : undefined}
           >
             <div className={styles.trStream} style={{ transform: `translateY(${translate}px)` }}>
-              {SENTENCES.slice(0, count).map((line, i) => (
+              {lines.slice(0, count).map((line, i) => (
                 <p key={i} className={styles.trSentence}>{line}</p>
               ))}
             </div>

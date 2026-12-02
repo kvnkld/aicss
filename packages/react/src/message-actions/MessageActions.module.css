@@ -1,6 +1,6 @@
 .root {
-  --ma-fg: #1d1d1d;
-  --ma-muted: #aeaeae;
+  --ma-fg: #1a1a1a;
+  --ma-muted: #a1a1a1;
   --ma-hover: rgba(0, 0, 0, 0.05);
   --ma-selected: rgba(0, 0, 0, 0.07);
   --ma-pop: #ffffff;
@@ -14,6 +14,7 @@
     0 1px 2px rgba(0, 0, 0, 0.04);
   --ma-good: #1f9d55;
   --ma-bad: #e11d48;
+  --ma-focus: #006aff;
 
   position: relative;
   display: inline-flex;
@@ -24,13 +25,14 @@
 
 :global([data-theme="dark"]) .root,
 :global(.dark) .root {
-  --ma-fg: #f4f4f5;
-  --ma-muted: #5a5a5a;
+  --ma-fg: #f5f5f5;
+  --ma-muted: #a3a3a3;
   --ma-hover: #2e2e2e;
   --ma-selected: #333333;
-  --ma-pop: #1c1c1e;
+  --ma-pop: #1c1c1c;
   --ma-line: #3a3a3a;
   --ma-bad: #f87171;
+  --ma-focus: #3d8bff;
   --ma-elevated:
     0 0 0 0.5px #3a3a3a,
     0 4px 8px rgba(0, 0, 0, 0.28),
@@ -41,13 +43,14 @@
 
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme])) .root {
-    --ma-fg: #f4f4f5;
-    --ma-muted: #5a5a5a;
+    --ma-fg: #f5f5f5;
+    --ma-muted: #a3a3a3;
     --ma-hover: #2e2e2e;
     --ma-selected: #333333;
-    --ma-pop: #1c1c1e;
+    --ma-pop: #1c1c1c;
     --ma-line: #3a3a3a;
     --ma-bad: #f87171;
+    --ma-focus: #3d8bff;
     --ma-elevated:
       0 0 0 0.5px #3a3a3a,
       0 4px 8px rgba(0, 0, 0, 0.28),
@@ -57,82 +60,13 @@
   }
 }
 
-.hit {
-  display: inline-flex;
-}
-
-.tip {
-  position: fixed;
-  z-index: 1000;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: var(--cue-w, max-content);
-  overflow: hidden;
-  translate: var(--cue-x, 0px) var(--cue-y, 0px);
-  padding: 4px 5px;
-  border-radius: 6px;
-  background: rgba(29, 29, 29, 0.6);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  backdrop-filter: blur(6px);
-  opacity: 0;
-  transform: translateY(1px);
-  filter: blur(2px);
-  transition:
-    opacity 50ms ease,
-    transform 50ms ease,
-    filter 50ms ease,
-    translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tip[data-theme="dark"] {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.tip[data-up="true"] {
-  opacity: 1;
-  transform: none;
-  filter: none;
-  transition:
-    opacity 150ms ease 80ms,
-    transform 150ms ease 80ms,
-    filter 150ms ease 80ms,
-    translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tip[data-hold="true"] {
-  transition: none;
-}
-
-.tipGauge {
-  position: fixed;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  white-space: nowrap;
-  pointer-events: none;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-}
-
 .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -144,6 +78,21 @@
 .btn:hover {
   background: var(--ma-hover);
   color: var(--ma-fg);
+}
+
+/* Keyboard focus: the shared accent outline. Grid cells and menu items sit
+   flush inside a clipping surface, so their ring is drawn inside. */
+.btn:focus-visible,
+.emoji:focus-visible,
+.moreEmoji:focus-visible {
+  outline: 1.5px solid var(--ma-focus);
+  outline-offset: 1.5px;
+}
+
+.cell:focus-visible,
+.item:focus-visible {
+  outline: 1.5px solid var(--ma-focus);
+  outline-offset: -1.5px;
 }
 
 .btn[data-on="true"] {
@@ -175,7 +124,7 @@
   font-size: 12px;
   line-height: 1;
   transform-origin: center;
-  animation: reactionIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: reactionIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes reactionIn {
@@ -198,7 +147,7 @@
 .ago {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
   margin-left: 4px;
   font-size: 12px;
   line-height: 1;
@@ -208,7 +157,7 @@
   font-variant-numeric: tabular-nums;
   cursor: default;
   opacity: 0;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .root:hover .ago,
@@ -236,7 +185,7 @@
 .minRollInner {
   display: flex;
   flex-direction: column;
-  transition: transform 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .minRollInner[data-dir="down"] {
@@ -320,7 +269,7 @@
 
 .copyMark {
   opacity: 1;
-  transition: opacity 220ms ease;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .copySwap[data-on="true"] .copyMark {
@@ -331,7 +280,7 @@
 .check {
   color: var(--ma-good);
   opacity: 0;
-  transition: opacity 220ms ease;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .copySwap[data-on="true"] .check {
@@ -361,7 +310,7 @@
   background: var(--ma-pop);
   box-shadow: var(--ma-elevated);
   transform-origin: 16px 100%;
-  animation: popIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: popIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .emoji {
@@ -391,7 +340,7 @@
 .emojiOut {
   overflow: hidden;
   pointer-events: none;
-  animation: emojiOut 220ms ease forwards;
+  animation: emojiOut 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes emojiOut {
@@ -421,8 +370,9 @@
 }
 
 .picker {
-  --ma-fg: #1d1d1d;
-  --ma-muted: #aeaeae;
+  --ma-focus: #006aff;
+  --ma-fg: #1a1a1a;
+  --ma-muted: #a1a1a1;
   --ma-hover: rgba(0, 0, 0, 0.05);
   --ma-selected: rgba(0, 0, 0, 0.07);
   --ma-pop: #ffffff;
@@ -442,15 +392,16 @@
   color: var(--ma-fg);
   box-shadow: var(--ma-elevated);
   overflow: hidden;
-  animation: popIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: popIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .picker[data-theme="dark"] {
-  --ma-fg: #f4f4f5;
-  --ma-muted: #5a5a5a;
+  --ma-focus: #3d8bff;
+  --ma-fg: #f5f5f5;
+  --ma-muted: #a3a3a3;
   --ma-hover: #2e2e2e;
   --ma-selected: #333333;
-  --ma-pop: #1c1c1e;
+  --ma-pop: #1c1c1c;
   --ma-line: #3a3a3a;
   --ma-elevated:
     0 0 0 0.5px #3a3a3a,
@@ -564,7 +515,7 @@
   background: var(--ma-pop);
   box-shadow: var(--ma-elevated);
   transform-origin: 100% 100%;
-  animation: popIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: popIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .item {
@@ -575,7 +526,7 @@
   margin: 0 2px;
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px; /* concentric: 10px menu radius minus 2px inset */
   background: transparent;
   color: var(--ma-fg);
   font: inherit;
@@ -690,9 +641,6 @@
   }
   .copyMark,
   .check,
-  .tip {
-    transition: none;
-  }
   .check path {
     stroke-dashoffset: 0;
   }

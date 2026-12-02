@@ -1,1 +1,1 @@
-export * from "./CodeBlock";
+export { CodeBlock } from "./CodeBlock";

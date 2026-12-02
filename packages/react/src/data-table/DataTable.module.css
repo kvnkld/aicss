@@ -6,8 +6,22 @@
   --tbl-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05),
     0 2px 4px rgba(0, 0, 0, 0.02);
   --tbl-body-bg: #fff;
-  --tbl-line: #e6e8ec;
+  --tbl-line: #ebebeb;
   --tbl-cell: #1a1a1a;
+  --tbl-muted: #a1a1a1;
+  --tbl-row-hover: #fafafa;
+  --tbl-row-selected: #f5f5f5;
+  --tbl-select: #0b0d12;
+  --tbl-on-select: #ffffff;
+  --tbl-accent: #006aff;
+  --tbl-pop: #ffffff;
+  --tbl-item-hover: rgba(0, 0, 0, 0.05);
+  --tbl-skeleton: #f0f0f0;
+  --tbl-good: #1f9d55;
+  --tbl-bad: #e11d48;
+  --tbl-elevated: 0 0 0 0.5px #e0e0e0, 0 4px 8px rgba(0, 0, 0, 0.02),
+    0 8px 12px rgba(0, 0, 0, 0.02), 0 2px 4px rgba(0, 0, 0, 0.02),
+    0 1px 2px rgba(0, 0, 0, 0.04);
 }
 :global([data-theme="dark"]),
 :global(.dark) {
@@ -17,6 +31,20 @@
   --tbl-body-bg: #1a1a1a;
   --tbl-line: #303030;
   --tbl-cell: #f5f5f5;
+  --tbl-muted: #a3a3a3;
+  --tbl-row-hover: #1f1f1f;
+  --tbl-row-selected: #242424;
+  --tbl-select: #f5f5f5;
+  --tbl-on-select: #0a0a0a;
+  --tbl-accent: #3d8bff;
+  --tbl-pop: #1c1c1c;
+  --tbl-item-hover: #2e2e2e;
+  --tbl-skeleton: #2a2a2a;
+  --tbl-good: #34c26f;
+  --tbl-bad: #f87171;
+  --tbl-elevated: 0 0 0 0.5px #3a3a3a, 0 4px 8px rgba(0, 0, 0, 0.28),
+    0 8px 12px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.24),
+    0 1px 2px rgba(0, 0, 0, 0.32);
 }
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme])) {
@@ -26,17 +54,31 @@
     --tbl-body-bg: #1a1a1a;
     --tbl-line: #303030;
     --tbl-cell: #f5f5f5;
+    --tbl-muted: #a3a3a3;
+    --tbl-row-hover: #1f1f1f;
+    --tbl-row-selected: #242424;
+    --tbl-select: #f5f5f5;
+    --tbl-on-select: #0a0a0a;
+    --tbl-accent: #3d8bff;
+    --tbl-pop: #1c1c1c;
+    --tbl-item-hover: #2e2e2e;
+    --tbl-skeleton: #2a2a2a;
+    --tbl-good: #34c26f;
+    --tbl-bad: #f87171;
+    --tbl-elevated: 0 0 0 0.5px #3a3a3a, 0 4px 8px rgba(0, 0, 0, 0.28),
+      0 8px 12px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.24),
+      0 1px 2px rgba(0, 0, 0, 0.32);
   }
 }
 
 .tbl { width: 100%; max-width: 100%; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--tbl-bg, #fafafa); box-shadow: var(--tbl-shadow); font-size: 13px; }
 .tblHead { display: flex; color: #a1a1a1; font-weight: 500; }
 .tblHead .tblCell { padding-top: 7px; padding-bottom: 7px; }
-.tblBody { display: flex; flex-direction: column; background: var(--tbl-body-bg, #fff); border: 0.5px solid var(--tbl-line, #e6e8ec); border-radius: 12px 12px 0 0; margin: 0 -0.5px -0.5px; }
+.tblBody { display: flex; flex-direction: column; background: var(--tbl-body-bg, #fff); border: 0.5px solid var(--tbl-line, #ebebeb); border-radius: 12px 12px 0 0; margin: 0 -0.5px -0.5px; }
 .tblRow { display: flex; }
-.tblRow:not(:last-child) { border-bottom: 0.5px solid var(--tbl-line, #e6e8ec); }
+.tblRow:not(:last-child) { border-bottom: 0.5px solid var(--tbl-line, #ebebeb); }
 .tblCell { flex: 1 1 0; min-width: 0; padding: 9px 12px; display: flex; align-items: center; color: var(--tbl-cell, #1a1a1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tblCell:not(:last-child) { border-right: 0.5px solid var(--tbl-line, #e6e8ec); }
+.tblCell:not(:last-child) { border-right: 0.5px solid var(--tbl-line, #ebebeb); }
 /* text-overflow:ellipsis has no effect on a flex container's raw text, so the
    label lives in this shrinkable child instead. */
 .tblCellText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

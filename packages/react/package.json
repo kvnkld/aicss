@@ -4,7 +4,9 @@
   "description": "AICSS React UI components for AI agent conversations. Self-contained CSS, no Tailwind required in your app.",
   "type": "module",
   "license": "MIT",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kvnkld/aicss.git",
@@ -12,7 +14,8 @@
   },
   "homepage": "https://www.aicss.dev",
   "files": [
-    "src"
+    "src",
+    "!src/**/*Scenarios*"
   ],
   "exports": {
     ".": "./src/index.ts",

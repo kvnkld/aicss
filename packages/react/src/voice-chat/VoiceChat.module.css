@@ -1,5 +1,6 @@
 .root {
   --vc-fg: #1a1a1a;
+  --vc-focus: #006aff;
   --vc-icon: #444444;
   --vc-muted: #a1a1a1;
   --vc-line: rgba(0, 0, 0, 0.08);
@@ -49,13 +50,13 @@
   transform-origin: 24px 24px;
   animation:
     vc-in 520ms var(--vc-ease) backwards,
-    vc-shadow-in 420ms ease 460ms backwards;
+    vc-shadow-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 460ms backwards;
   transition:
-    box-shadow 160ms ease,
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
     clip-path 380ms cubic-bezier(0.65, 0, 0.35, 1),
     transform 220ms var(--vc-ease),
-    opacity 220ms ease,
-    filter 220ms ease;
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .root *,
@@ -67,6 +68,7 @@
 :global([data-theme="dark"]) .root,
 :global(.dark) .root {
   --vc-fg: #f5f5f5;
+  --vc-focus: #3d8bff;
   --vc-icon: var(--vc-fg);
   --vc-muted: #a3a3a3;
   --vc-line: rgba(255, 255, 255, 0.1);
@@ -95,6 +97,7 @@
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme])) .root:not([data-appearance]) {
     --vc-fg: #f5f5f5;
+    --vc-focus: #3d8bff;
     --vc-icon: var(--vc-fg);
     --vc-muted: #a3a3a3;
     --vc-line: rgba(255, 255, 255, 0.1);
@@ -203,7 +206,7 @@
 
 .root[data-appearance="glass"] .trigger {
   background: var(--vc-soft);
-  transition: background-color 150ms ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .root[data-appearance="glass"] .trigger:hover {
@@ -212,12 +215,6 @@
 
 .root[data-appearance="glass"] .trigger[aria-expanded="true"] {
   background: var(--vc-soft-on);
-}
-
-.root[data-appearance="glass"] .trigger:focus-visible {
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.4),
-    0 0 0 2.5px rgba(255, 255, 255, 0.1);
 }
 
 .root[data-appearance="glass"] .end,
@@ -326,8 +323,8 @@
 
 .fade {
   transition:
-    opacity 200ms ease,
-    filter 200ms ease,
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 260ms var(--vc-ease);
 }
 
@@ -417,7 +414,7 @@
   transition:
     height 100ms linear,
     opacity 100ms linear,
-    background-color 200ms ease;
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .controls {
@@ -444,8 +441,8 @@
   font: inherit;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 160ms var(--vc-ease);
 }
 
@@ -454,7 +451,7 @@
 }
 
 .btn:active {
-  transform: scale(0.92);
+  transform: scale(0.99);
 }
 
 .btn[data-on] {
@@ -473,8 +470,8 @@
 }
 
 .btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--vc-card), 0 0 0 3.5px var(--vc-muted);
+  outline: 1.5px solid var(--vc-focus, #006aff);
+  outline-offset: 1.5px;
 }
 
 .btn svg {
@@ -511,9 +508,9 @@
   transform: translateY(1px);
   filter: blur(2px);
   transition:
-    opacity 50ms ease,
-    transform 50ms ease,
-    filter 50ms ease,
+    opacity 50ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 50ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 50ms cubic-bezier(0.22, 1, 0.36, 1),
     translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
     width 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -527,9 +524,9 @@
   transform: none;
   filter: none;
   transition:
-    opacity 150ms ease 80ms,
-    transform 150ms ease 80ms,
-    filter 150ms ease 80ms,
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    filter 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
     translate 160ms cubic-bezier(0.22, 1, 0.36, 1),
     width 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -697,7 +694,7 @@
 
 .panelInner {
   border-top: 0.5px solid var(--vc-line);
-  transition: border-top-color 140ms ease;
+  transition: border-top-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
   animation: vc-swap 260ms var(--vc-ease) both;
 }
 
@@ -771,7 +768,7 @@
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--vc-shadow);
-  transition: box-shadow 150ms ease;
+  transition: box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trigger:hover,
@@ -782,10 +779,8 @@
 }
 
 .trigger:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 0.5px color-mix(in srgb, var(--vc-fg) 40%, transparent),
-    0 0 0 2.5px color-mix(in srgb, var(--vc-fg) 10%, transparent);
+  outline: 1.5px solid var(--vc-focus, #006aff);
+  outline-offset: 1.5px;
 }
 
 .chev {
@@ -880,12 +875,13 @@
   line-height: 16px;
   text-align: left;
   cursor: pointer;
-  transition: background-color 80ms ease;
+  transition: background-color 80ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .option:hover,
 .option:focus-visible {
-  outline: none;
+  outline: 1.5px solid var(--vc-focus, #006aff);
+  outline-offset: -1.5px;
   background: var(--vc-soft);
 }
 
@@ -934,7 +930,7 @@
   color: var(--vc-fg);
   cursor: pointer;
   transition:
-    background-color 120ms ease,
+    background-color 120ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 160ms var(--vc-ease);
 }
 
@@ -943,7 +939,7 @@
 }
 
 .play:active {
-  transform: scale(0.9);
+  transform: scale(0.99);
 }
 
 .play svg {
@@ -958,7 +954,7 @@
   transform-origin: center;
   transition:
     transform 260ms var(--vc-spring),
-    opacity 160ms ease;
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pauseGlyph {
@@ -1043,7 +1039,7 @@
   margin: -2px 0 0 -2px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--vc-fg) 22%, var(--vc-card));
-  transition: background-color 150ms ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sliderTick[data-filled] {
@@ -1235,7 +1231,7 @@
 }
 
 .word {
-  animation: vc-word 280ms ease both;
+  animation: vc-word 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes vc-word {
@@ -1257,6 +1253,7 @@
 
 .startHost {
   --vc-fg: #1a1a1a;
+  --vc-focus: #006aff;
   --vc-muted: #a1a1a1;
   --vc-card: #ffffff;
   --vc-stroke: rgba(0, 0, 0, 0.08);
@@ -1277,6 +1274,7 @@
 :global([data-theme="dark"]) .startHost,
 :global(.dark) .startHost {
   --vc-fg: #f5f5f5;
+  --vc-focus: #3d8bff;
   --vc-muted: #a3a3a3;
   --vc-card: #1a1a1a;
   --vc-stroke: rgba(255, 255, 255, 0.14);
@@ -1326,19 +1324,19 @@
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--vc-float);
-  animation: vc-shadow-in 420ms ease 300ms backwards;
+  animation: vc-shadow-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms backwards;
   transition: scale 160ms var(--vc-ease);
 }
 
 .start:active {
-  scale: 0.97;
+  scale: 0.99;
 }
 
 .start:focus-visible {
-  outline: none;
+  outline: 1.5px solid var(--vc-focus, #006aff);
+  outline-offset: 1.5px;
   box-shadow:
-    var(--vc-float),
-    0 0 0 2.5px color-mix(in srgb, var(--vc-fg) 14%, transparent);
+    var(--vc-float);
 }
 
 .startAgent {

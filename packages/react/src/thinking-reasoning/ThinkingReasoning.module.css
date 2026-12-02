@@ -25,6 +25,11 @@
   cursor: default;
 }
 .trHeader.isClickable { cursor: pointer; }
+.trHeader:focus-visible {
+  outline: 1.5px solid var(--tre-focus, #006aff);
+  outline-offset: 1.5px;
+  border-radius: 4px;
+}
 .trLabel {
   font-size: 13px;
   line-height: 18px;
@@ -47,7 +52,7 @@
   grid-template-rows: 1fr;
   opacity: 1;
   transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 220ms ease;
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .trCollapsible.isCollapsed {
   grid-template-rows: 0fr;
@@ -119,6 +124,7 @@
   --tre-chevron: #a1a1a1;
   --tre-sentence: #a1a1a1;
   --tre-hover: #a1a1a1;
+  --tre-focus: #006aff;
 }
 :global([data-theme="dark"]),
 :global(.dark) {
@@ -127,6 +133,7 @@
   --tre-chevron: #737373;
   --tre-sentence: #737373;
   --tre-hover: #a3a3a3;
+  --tre-focus: #3d8bff;
 }
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme])) {
@@ -135,5 +142,6 @@
     --tre-chevron: #737373;
     --tre-sentence: #737373;
     --tre-hover: #a3a3a3;
+    --tre-focus: #3d8bff;
   }
 }

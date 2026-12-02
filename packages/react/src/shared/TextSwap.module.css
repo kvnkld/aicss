@@ -1,0 +1,98 @@
+/*
+ * Text swap: the old text lifts out with a short blur while the new one rises
+ * in from below. Both sit in one grid cell, so nothing reflows mid-swap, and
+ * the wrapper eases its width to the new text.
+ */
+.swap {
+  --sw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sw-shift: 4px;
+  display: inline-grid;
+  vertical-align: bottom;
+  justify-items: start;
+  white-space: nowrap;
+  transition: width 220ms var(--sw-ease);
+}
+
+/* While the width eases, the outgoing text may be wider than the box: anchor it to the fixed edge. */
+.swap[data-align="end"] {
+  justify-items: end;
+  justify-content: end;
+}
+
+.swap[data-align="center"] {
+  justify-items: center;
+  justify-content: center;
+}
+
+.item {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  animation: sw-in 220ms var(--sw-ease) 50ms both;
+}
+
+/* The first value is just there; only changes animate. */
+.item[data-first] {
+  animation: none;
+}
+
+.item[data-dir="down"] {
+  animation-name: sw-in-down;
+}
+
+.item[data-out] {
+  animation: sw-out 150ms var(--sw-ease) both;
+  pointer-events: none;
+}
+
+.item[data-out][data-dir="down"] {
+  animation-name: sw-out-down;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sw-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(var(--sw-shift));
+  }
+}
+
+@keyframes sw-in-down {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(calc(var(--sw-shift) * -1));
+  }
+}
+
+@keyframes sw-out {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(calc(var(--sw-shift) * -1));
+  }
+}
+
+@keyframes sw-out-down {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(var(--sw-shift));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap {
+    transition: none;
+  }
+  .item,
+  .item[data-out] {
+    animation: none;
+  }
+  .item[data-out] {
+    visibility: hidden;
+  }
+}

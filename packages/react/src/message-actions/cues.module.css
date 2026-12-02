@@ -1,0 +1,75 @@
+/* Shared tooltip for icon rows: one bubble that glides between buttons. */
+.hit {
+  display: inline-flex;
+}
+
+.tip {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--cue-w, max-content);
+  overflow: hidden;
+  translate: var(--cue-x, 0px) var(--cue-y, 0px);
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: rgba(29, 29, 29, 0.6);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transform: translateY(1px);
+  filter: blur(2px);
+  transition:
+    opacity 50ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 50ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 50ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tip[data-theme="dark"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tip[data-up="true"] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    filter 150ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    translate 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tip[data-hold="true"] {
+  transition: none;
+}
+
+.tipGauge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transition: none;
+  }
+}
