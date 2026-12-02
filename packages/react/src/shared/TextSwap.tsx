@@ -55,7 +55,7 @@ export function TextSwap({
   // Drop exited copies once their animation is over.
   useEffect(() => {
     if (!outs.length) return;
-    const t = setTimeout(() => setOuts([]), 260);
+    const t = setTimeout(() => setOuts([]), 300);
     return () => clearTimeout(t);
   }, [outs]);
 
@@ -95,14 +95,24 @@ export function TextSwap({
   );
 }
 
-/** A number that rolls up when it grows and down when it shrinks. Tabular, so its width holds. */
+/**
+ * A number that rolls up when it grows and down when it shrinks. Each digit
+ * swaps on its own, so in 20 to 19 only the changing digits move. Tabular, so
+ * the width holds.
+ */
 export function Count({ value, className }: { value: number; className?: string }) {
   const prev = useRef(value);
   const dir = value < prev.current ? "down" : "up";
   useEffect(() => {
     prev.current = value;
   }, [value]);
+  const chars = String(value).split("");
   return (
-    <TextSwap value={value} dir={dir} align="end" className={[s.count, className].filter(Boolean).join(" ")} />
+    <span className={[s.count, className].filter(Boolean).join(" ")} aria-label={String(value)}>
+      {chars.map((ch, i) => (
+        // Keyed from the right, so a new leading digit does not shift the others.
+        <TextSwap key={chars.length - i} value={ch} dir={dir} align="center" />
+      ))}
+    </span>
   );
 }

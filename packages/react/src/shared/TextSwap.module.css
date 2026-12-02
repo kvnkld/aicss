@@ -6,11 +6,13 @@
 .swap {
   --sw-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sw-shift: 4px;
+  /* Enough blur that the two texts melt into each other instead of crossing. */
+  --sw-blur: 4px;
   display: inline-grid;
   vertical-align: bottom;
   justify-items: start;
   white-space: nowrap;
-  transition: width 220ms var(--sw-ease);
+  transition: width 280ms var(--sw-ease);
 }
 
 /* While the width eases, the outgoing text may be wider than the box: anchor it to the fixed edge. */
@@ -27,7 +29,7 @@
 .item {
   grid-area: 1 / 1;
   white-space: nowrap;
-  animation: sw-in 220ms var(--sw-ease) 50ms both;
+  animation: sw-in 280ms var(--sw-ease) 60ms both;
 }
 
 /* The first value is just there; only changes animate. */
@@ -40,7 +42,7 @@
 }
 
 .item[data-out] {
-  animation: sw-out 150ms var(--sw-ease) both;
+  animation: sw-out 200ms var(--sw-ease) both;
   pointer-events: none;
 }
 
@@ -55,7 +57,7 @@
 @keyframes sw-in {
   from {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--sw-blur));
     transform: translateY(var(--sw-shift));
   }
 }
@@ -63,7 +65,7 @@
 @keyframes sw-in-down {
   from {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--sw-blur));
     transform: translateY(calc(var(--sw-shift) * -1));
   }
 }
@@ -71,7 +73,7 @@
 @keyframes sw-out {
   to {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--sw-blur));
     transform: translateY(calc(var(--sw-shift) * -1));
   }
 }
@@ -79,7 +81,7 @@
 @keyframes sw-out-down {
   to {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--sw-blur));
     transform: translateY(var(--sw-shift));
   }
 }
