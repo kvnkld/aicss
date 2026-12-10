@@ -1,6 +1,6 @@
 {
   "name": "@aicss/react",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "description": "AICSS React UI components for AI agent conversations. Self-contained CSS, no Tailwind required in your app.",
   "type": "module",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "./thinking-state": "./src/thinking-state/index.ts",
     "./thinking-reasoning": "./src/thinking-reasoning/index.ts",
     "./orbs": "./src/orbs/index.ts",
+    "./activity-indicators": "./src/activity-indicators/index.ts",
     "./text-response": "./src/text-response/index.ts",
     "./streaming-text": "./src/streaming-text/index.ts",
     "./code-block": "./src/code-block/index.ts",

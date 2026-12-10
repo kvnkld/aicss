@@ -1,0 +1,26 @@
+/*
+ * Ink is the foreground, surface is what the indicator sits on.
+ * Set --activity-ink and --activity-surface on any ancestor to match your UI.
+ */
+.root {
+  --ai-ink: var(--activity-ink, #1a1a1a);
+  --ai-surface: var(--activity-surface, #ffffff);
+
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+:global([data-theme="dark"]) .root,
+:global(.dark) .root {
+  --ai-ink: var(--activity-ink, #f5f5f5);
+  --ai-surface: var(--activity-surface, #171717);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .root {
+    --ai-ink: var(--activity-ink, #f5f5f5);
+    --ai-surface: var(--activity-surface, #171717);
+  }
+}
