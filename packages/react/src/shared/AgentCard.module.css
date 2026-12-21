@@ -376,6 +376,8 @@
 
 .pill svg {
   flex: none;
+  /* Icons sit with the lowercase letters, which ride lower than the box center. */
+  transform: translateY(0.5px);
 }
 
 /* ---------- Notice line (outcome of an action) ---------- */
@@ -752,12 +754,17 @@
   margin-block: -7px;
 }
 
+/* 8px side padding: the label lines up with the content, the hover fill keeps 4px off the card edge. */
+.btn[data-kind="quiet"] {
+  padding: 0 8px;
+}
+
 .btn[data-kind="quiet"]:first-child:not(:only-child) {
-  margin-left: -12px;
+  margin-left: -8px;
 }
 
 .btn[data-kind="quiet"]:last-child:not(:only-child) {
-  margin-right: -12px;
+  margin-right: -8px;
 }
 
 /* Bigger hit area on touch screens, same look. */
@@ -1531,4 +1538,59 @@
 .payMethod > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---------- Crossfade ---------- */
+
+.xfade {
+  display: grid;
+  min-width: 0;
+}
+
+.xfade[data-align="end"] {
+  justify-items: end;
+}
+
+.xfade[data-align="start"] {
+  justify-items: start;
+}
+
+.xfadeItem {
+  grid-area: 1 / 1;
+  min-width: 0;
+  animation: ac-xin 280ms var(--ac-ease) 60ms both;
+}
+
+.xfadeItem[data-first] {
+  animation: none;
+}
+
+.xfadeItem[data-out] {
+  pointer-events: none;
+  animation: ac-xout 200ms var(--ac-ease) both;
+}
+
+@keyframes ac-xin {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(3px);
+  }
+}
+
+@keyframes ac-xout {
+  to {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xfadeItem,
+  .xfadeItem[data-out] {
+    animation: none;
+  }
+  .xfadeItem[data-out] {
+    visibility: hidden;
+  }
 }

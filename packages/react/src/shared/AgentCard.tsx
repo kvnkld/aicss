@@ -439,6 +439,55 @@ export function Enter({ children, className, style }: { children: ReactNode; cla
   );
 }
 
+/**
+ * Crossfades between two versions of a part of the card when `k` changes:
+ * the old one blurs out while the new one rises in, in the same spot, and
+ * the card eases its height once the old one is gone. Nothing pops.
+ */
+export function Crossfade({
+  k,
+  children,
+  align = "stretch",
+  className,
+}: {
+  k: string;
+  children: ReactNode;
+  align?: "stretch" | "start" | "end";
+  className?: string;
+}) {
+  const still = useStill();
+  const last = useRef<ReactNode>(children);
+  const [shown, setShown] = useState(k);
+  const [outs, setOuts] = useState<{ k: string; node: ReactNode }[]>([]);
+  const [entered, setEntered] = useState(!still);
+  if (shown !== k) {
+    setShown(k);
+    setOuts((cur) => [...cur.slice(-1), { k: shown, node: last.current }]);
+    if (!entered) setEntered(true);
+  }
+  useEffect(() => {
+    last.current = children;
+  });
+  useEffect(() => {
+    if (!outs.length) return;
+    const timer = window.setTimeout(() => setOuts([]), 240);
+    return () => window.clearTimeout(timer);
+  }, [outs]);
+
+  return (
+    <div className={cx(s.xfade, className)} data-align={align}>
+      {outs.map((o) => (
+        <div key={`out-${o.k}`} className={s.xfadeItem} data-out="" aria-hidden>
+          {o.node}
+        </div>
+      ))}
+      <div key={`in-${k}`} className={s.xfadeItem} data-first={entered ? undefined : ""}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Brand logo ---------- */
 
 export type Brand = {
@@ -493,12 +542,30 @@ export function Logo({ brand, size = "md" }: { brand: Brand; size?: "md" | "lg" 
 
 /* ---------- Header ---------- */
 
-export function Header({ brand, source, meta }: { brand?: Brand; source: ReactNode; meta?: ReactNode }) {
+export function Header({
+  brand,
+  source,
+  meta,
+  metaKey,
+}: {
+  brand?: Brand;
+  source: ReactNode;
+  meta?: ReactNode;
+  /** When it changes, the meta crossfades instead of swapping. */
+  metaKey?: string;
+}) {
   return (
     <div className={s.header}>
       {brand && <Logo brand={brand} />}
       <span className={s.source}>{source}</span>
-      {meta != null && <span className={s.meta}>{meta}</span>}
+      {meta != null &&
+        (metaKey !== undefined ? (
+          <Crossfade k={metaKey} align="end" className={s.meta}>
+            {meta}
+          </Crossfade>
+        ) : (
+          <span className={s.meta}>{meta}</span>
+        ))}
     </div>
   );
 }
@@ -1298,7 +1365,8 @@ export function CardLogo({ brand = "card" }: { brand?: CardBrand }) {
   return (
     <span className={s.cardLogo} data-brand={brand} role="img" aria-label={CARD_NAMES[brand]}>
       {brand === "visa" && (
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+        // Cropped to the wordmark (y 8.22 to 15.76), so it centers in the badge instead of overflowing it.
+        <svg viewBox="0 8.22 24 7.54" width="21" height="6.6" aria-hidden>
           <path
             fill="#1434cb"
             d="M9.11 8.26 5.97 15.76H3.92L2.37 9.78c-.09-.37-.17-.5-.46-.66C1.45 8.86.68 8.63 0 8.48l.05-.22h3.3c.42 0 .8.28.89.76l.82 4.34 2.02-5.1zm8.04 5.05c.01-1.98-2.74-2.09-2.72-2.97.01-.27.26-.56.82-.63a3.66 3.66 0 0 1 1.91.34l.34-1.59a5.2 5.2 0 0 0-1.81-.33c-1.92 0-3.27 1.02-3.28 2.48-.01 1.08.96 1.68 1.7 2.04.76.37 1.01.6 1 .93 0 .5-.6.73-1.16.73-.97.02-1.54-.26-1.99-.47l-.35 1.64c.45.21 1.29.39 2.16.4 2.04 0 3.37-1.01 3.38-2.57m5.06 2.45H24l-1.57-7.5h-1.65a.88.88 0 0 0-.83.55l-2.9 6.95h2.03l.4-1.12h2.5zm-2.16-2.66 1.02-2.81.59 2.81zm-8.16-4.84-1.6 7.5H8.34l1.6-7.5z"

@@ -6,6 +6,8 @@ import {
   AutoHeight,
   Button,
   Card,
+  Stack,
+  Crossfade,
   Fine,
   Header,
   Icon,
@@ -238,7 +240,7 @@ function Event({
       data-status={phase}
     >
       <AutoHeight>
-        <Header brand={calendar} source={`${calendar.name}: ${calendarName}`} meta={meta[phase]} />
+        <Header brand={calendar} source={`${calendar.name}: ${calendarName}`} meta={meta[phase]} metaKey={phase} />
 
         <div className={k.when}>
           <span className={k.date} data-muted={cancelled ? "" : undefined} aria-hidden>
@@ -285,52 +287,57 @@ function Event({
           )}
         </div>
 
-        {phase === "failed" && (
-          <Notice tone="bad">
-            <b>Could not add it to {calendarName}.</b> {note ?? `${calendar.name} did not respond. Nothing was changed.`}
-          </Notice>
-        )}
-        {open && (
-          <Actions split>
-            <Button disabled={phase === "adding"} onClick={onDismiss}>
-              Not now
-            </Button>
-            <Button kind="primary" loading={phase === "adding"} onClick={add}>
-              {phase === "failed" ? "Try again" : "Add to calendar"}
-            </Button>
-          </Actions>
-        )}
-        {phase === "added" && (
-          <Notice tone="good">
-            <b>Added to {calendarName}.</b> {note ?? `You get a reminder ${reminder}.`}
-          </Notice>
-        )}
-        {phase === "conflict" && (
-          <>
-            <Notice tone="bad">
-              <b>Overlaps with {clashWith.title}.</b> {note ?? `${clock(suggestedStart)} is free if you want to move it.`}
-            </Notice>
-            <Actions split>
-              <Button onClick={onKeepBoth}>Keep both</Button>
-              <Button kind="primary" onClick={() => onMove?.(suggestedStart)}>
-                Move to {clock(suggestedStart)}
-              </Button>
-            </Actions>
-          </>
-        )}
-        {phase === "moved" && (
-          <Notice tone="warn">
-            <b>
-              Moved from {clock(movedFrom)} to {clock(start)}.
-            </b>{" "}
-            {note ?? "Everyone on the invite got the update."}
-          </Notice>
-        )}
-        {cancelled && (
-          <Notice icon={<Icon.x size={14} />}>
-            <b>Removed from {calendarName}.</b> {note ?? "Everyone on the invite was told."}
-          </Notice>
-        )}
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={phase === "adding" ? "proposed" : phase}>
+          <Stack gap={12}>
+            {phase === "failed" && (
+              <Notice tone="bad">
+                <b>Could not add it to {calendarName}.</b> {note ?? `${calendar.name} did not respond. Nothing was changed.`}
+              </Notice>
+            )}
+            {open && (
+              <Actions split>
+                <Button disabled={phase === "adding"} onClick={onDismiss}>
+                  Not now
+                </Button>
+                <Button kind="primary" loading={phase === "adding"} onClick={add}>
+                  {phase === "failed" ? "Try again" : "Add to calendar"}
+                </Button>
+              </Actions>
+            )}
+            {phase === "added" && (
+              <Notice tone="good">
+                <b>Added to {calendarName}.</b> {note ?? `You get a reminder ${reminder}.`}
+              </Notice>
+            )}
+            {phase === "conflict" && (
+              <>
+                <Notice tone="bad">
+                  <b>Overlaps with {clashWith.title}.</b> {note ?? `${clock(suggestedStart)} is free if you want to move it.`}
+                </Notice>
+                <Actions split>
+                  <Button onClick={onKeepBoth}>Keep both</Button>
+                  <Button kind="primary" onClick={() => onMove?.(suggestedStart)}>
+                    Move to {clock(suggestedStart)}
+                  </Button>
+                </Actions>
+              </>
+            )}
+            {phase === "moved" && (
+              <Notice tone="warn">
+                <b>
+                  Moved from {clock(movedFrom)} to {clock(start)}.
+                </b>{" "}
+                {note ?? "Everyone on the invite got the update."}
+              </Notice>
+            )}
+            {cancelled && (
+              <Notice icon={<Icon.x size={14} />}>
+                <b>Removed from {calendarName}.</b> {note ?? "Everyone on the invite was told."}
+              </Notice>
+            )}
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );
@@ -403,13 +410,15 @@ function Routine({
             )}
           </span>
         </span>
-        {phase === "proposed" ? (
-          <Button kind="primary" className={k.compact} onClick={enable}>
-            Turn on
-          </Button>
-        ) : (
-          <Switch checked={on} onChange={toggle} disabled={phase === "running"} label={title} />
-        )}
+        <Crossfade k={phase === "proposed" ? "offer" : "switch"} align="end">
+          {phase === "proposed" ? (
+            <Button kind="primary" className={k.compact} onClick={enable}>
+              Turn on
+            </Button>
+          ) : (
+            <Switch checked={on} onChange={toggle} disabled={phase === "running"} label={title} />
+          )}
+        </Crossfade>
       </Card>
     );
   }
@@ -430,7 +439,7 @@ function Routine({
             <span className={k.headName}>{title}</span>
             <span className={k.headSub}>{schedule}</span>
           </span>
-          <span className={k.headEnd}>
+          <Crossfade k={phase === "proposed" ? "offer" : phase === "running" ? "running" : "switch"} align="end" className={k.headEnd}>
             {phase === "proposed" ? (
               <Pill>Suggested</Pill>
             ) : phase === "running" ? (
@@ -438,7 +447,7 @@ function Routine({
             ) : (
               <Switch checked={on} onChange={toggle} label={title} />
             )}
-          </span>
+          </Crossfade>
         </div>
 
         <Rows
@@ -472,38 +481,43 @@ function Routine({
           </div>
         )}
 
-        {phase === "proposed" && (
-          <>
-            <Fine>{description}</Fine>
-            <Actions split>
-              <Button onClick={onDismiss}>Not now</Button>
-              <Button kind="primary" onClick={enable}>
-                Turn on
-              </Button>
-            </Actions>
-          </>
-        )}
-        {phase === "failed" && (
-          <>
-            <Notice tone="bad">
-              <b>The last run did not finish.</b> {note ?? error}
-            </Notice>
-            <Actions split>
-              <Button onClick={runNow}>Run now</Button>
-              <Button kind="primary" onClick={onFix}>
-                {fixLabel}
-              </Button>
-            </Actions>
-          </>
-        )}
-        {(phase === "active" || phase === "paused" || phase === "running") && (
-          <div className={k.foot}>
-            <Fine>{phase === "paused" ? "Paused, nothing runs until you turn it on" : description}</Fine>
-            <Button kind="quiet" icon={<Icon.play size={12} />} disabled={phase !== "active"} onClick={runNow}>
-              Run now
-            </Button>
-          </div>
-        )}
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={phase === "active" || phase === "paused" || phase === "running" ? "foot" : phase}>
+          <Stack gap={12}>
+            {phase === "proposed" && (
+              <>
+                <Fine>{description}</Fine>
+                <Actions split>
+                  <Button onClick={onDismiss}>Not now</Button>
+                  <Button kind="primary" onClick={enable}>
+                    Turn on
+                  </Button>
+                </Actions>
+              </>
+            )}
+            {phase === "failed" && (
+              <>
+                <Notice tone="bad">
+                  <b>The last run did not finish.</b> {note ?? error}
+                </Notice>
+                <Actions split>
+                  <Button onClick={runNow}>Run now</Button>
+                  <Button kind="primary" onClick={onFix}>
+                    {fixLabel}
+                  </Button>
+                </Actions>
+              </>
+            )}
+            {(phase === "active" || phase === "paused" || phase === "running") && (
+              <div className={k.foot}>
+                <Fine>{phase === "paused" ? "Paused, nothing runs until you turn it on" : description}</Fine>
+                <Button kind="quiet" icon={<Icon.play size={12} />} disabled={phase !== "active"} onClick={runNow}>
+                  Run now
+                </Button>
+              </div>
+            )}
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );

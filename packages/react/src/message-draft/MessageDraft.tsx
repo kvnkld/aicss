@@ -7,6 +7,8 @@ import {
   Avatar,
   Button,
   Card,
+  Stack,
+  Crossfade,
   Chip,
   Header,
   Icon,
@@ -250,7 +252,7 @@ function Email({
       data-status={d.phase}
     >
       <AutoHeight>
-        <Header brand={app} source={draft ? "Email draft" : "Email"} meta={statusPill(d.phase, scheduledFor)} />
+        <Header brand={app} source={draft ? "Email draft" : "Email"} meta={statusPill(d.phase, scheduledFor)} metaKey={d.phase} />
 
         <dl className={m.fields}>
           <div className={m.field}>
@@ -316,9 +318,14 @@ function Email({
           </span>
         )}
 
-        <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={first} />
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={d.phase === "sending" ? "draft" : d.phase}>
+          <Stack gap={12}>
+            <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={first} />
 
-        <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel="Open thread" />
+            <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel="Open thread" />
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );
@@ -368,7 +375,7 @@ function Chat({
   return (
     <Card label={`Message to ${to}`} busy={d.phase === "sending"} announce={ANNOUNCE[d.phase]} className={className} data-variant="chat" data-status={d.phase}>
       <AutoHeight>
-        <Header brand={app} source={draft ? `${app.name} draft` : app.name} meta={statusPill(d.phase, scheduledFor)} />
+        <Header brand={app} source={draft ? `${app.name} draft` : app.name} meta={statusPill(d.phase, scheduledFor)} metaKey={d.phase} />
 
         <div className={m.to}>
           <Avatar name={to} />
@@ -410,9 +417,14 @@ function Chat({
           )}
         </div>
 
-        <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={to} chat />
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={d.phase === "sending" ? "draft" : d.phase}>
+          <Stack gap={12}>
+            <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={to} chat />
 
-        <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel={`Open in ${app.name}`} />
+            <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel={`Open in ${app.name}`} />
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );

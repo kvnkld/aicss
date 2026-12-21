@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Card,
+  Crossfade,
   CopyButton,
   Facts,
   Fine,
@@ -447,7 +448,7 @@ function Ride({
       data-status={phase}
     >
       <AutoHeight>
-        <Header brand={service} source={`${service.name} ${tier}`} meta={meta[phase]} />
+        <Header brand={service} source={`${service.name} ${tier}`} meta={meta[phase]} metaKey={phase} />
         <div key={mapKey}>{map}</div>
         <Title>{title[phase]}</Title>
 
@@ -482,80 +483,85 @@ function Ride({
           </li>
         </ol>
 
-        {phase === "review" && (
-          <Stack gap={8}>
-            <Actions split>
-              <Button onClick={cancel}>Not now</Button>
-              <Button
-                kind="primary"
-                onClick={() => {
-                  if (!onRequest) return warnNoHandler("TravelCard ride", "onRequest");
-                  onRequest();
-                  setPhase("searching");
-                }}
-              >
-                Request ride
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={phase}>
+          <Stack gap={12}>
+            {phase === "review" && (
+              <Stack gap={8}>
+                <Actions split>
+                  <Button onClick={cancel}>Not now</Button>
+                  <Button
+                    kind="primary"
+                    onClick={() => {
+                      if (!onRequest) return warnNoHandler("TravelCard ride", "onRequest");
+                      onRequest();
+                      setPhase("searching");
+                    }}
+                  >
+                    Request ride
+                  </Button>
+                </Actions>
+                <Fine>Nothing is booked until you confirm. The final fare depends on traffic.</Fine>
+              </Stack>
+            )}
+            {phase === "searching" && (
+              <Button block onClick={cancel}>
+                Cancel request
               </Button>
-            </Actions>
-            <Fine>Nothing is booked until you confirm. The final fare depends on traffic.</Fine>
-          </Stack>
-        )}
-        {phase === "searching" && (
-          <Button block onClick={cancel}>
-            Cancel request
-          </Button>
-        )}
-        {phase === "no-drivers" && (
-          <>
-            <Notice tone="warn">
-              <b>Every {tier} driver nearby is busy.</b> {note ?? "Demand is high right now. Try again in a few minutes."}
-            </Notice>
-            <Actions split>
-              <Button onClick={cancel}>Cancel</Button>
-              <Button kind="primary" icon={<Icon.refresh size={12} />} onClick={onRetry}>
-                Try again
+            )}
+            {phase === "no-drivers" && (
+              <>
+                <Notice tone="warn">
+                  <b>Every {tier} driver nearby is busy.</b> {note ?? "Demand is high right now. Try again in a few minutes."}
+                </Notice>
+                <Actions split>
+                  <Button onClick={cancel}>Cancel</Button>
+                  <Button kind="primary" icon={<Icon.refresh size={12} />} onClick={onRetry}>
+                    Try again
+                  </Button>
+                </Actions>
+              </>
+            )}
+            {(phase === "arriving" || phase === "arrived") && (
+              <>
+                {phase === "arrived" && (
+                  <Notice icon={<Icon.clock size={14} />}>
+                    <b>Free waiting until {waitUntil}.</b> {note ?? "After that a small per minute fee applies."}
+                  </Notice>
+                )}
+                <Actions split>
+                  <Button icon={<Icon.phone size={13} />} onClick={onCall}>
+                    Call {first}
+                  </Button>
+                  <Button onClick={cancel}>Cancel ride</Button>
+                </Actions>
+              </>
+            )}
+            {phase === "on-trip" && (
+              <Button block icon={<Icon.external size={13} />} onClick={onShare}>
+                Share live trip
               </Button>
-            </Actions>
-          </>
-        )}
-        {(phase === "arriving" || phase === "arrived") && (
-          <>
-            {phase === "arrived" && (
-              <Notice icon={<Icon.clock size={14} />}>
-                <b>Free waiting until {waitUntil}.</b> {note ?? "After that a small per minute fee applies."}
+            )}
+            {phase === "completed" && (
+              <div className={t.rateRow}>
+                <Rating
+                  value={stars}
+                  label={`Rate ${driver.name}`}
+                  onChange={(n) => {
+                    setStars(n);
+                    onRate?.(n);
+                  }}
+                />
+                <Fine>{stars ? "Thanks, rating sent" : `How was the ride with ${first}?`}</Fine>
+              </div>
+            )}
+            {phase === "cancelled" && (
+              <Notice icon={<Icon.x size={14} />}>
+                <b>Ride cancelled.</b> {note ?? "It was within the free window, so no fee was charged."}
               </Notice>
             )}
-            <Actions split>
-              <Button icon={<Icon.phone size={13} />} onClick={onCall}>
-                Call {first}
-              </Button>
-              <Button onClick={cancel}>Cancel ride</Button>
-            </Actions>
-          </>
-        )}
-        {phase === "on-trip" && (
-          <Button block icon={<Icon.external size={13} />} onClick={onShare}>
-            Share live trip
-          </Button>
-        )}
-        {phase === "completed" && (
-          <div className={t.rateRow}>
-            <Rating
-              value={stars}
-              label={`Rate ${driver.name}`}
-              onChange={(n) => {
-                setStars(n);
-                onRate?.(n);
-              }}
-            />
-            <Fine>{stars ? "Thanks, rating sent" : `How was the ride with ${first}?`}</Fine>
-          </div>
-        )}
-        {phase === "cancelled" && (
-          <Notice icon={<Icon.x size={14} />}>
-            <b>Ride cancelled.</b> {note ?? "It was within the free window, so no fee was charged."}
-          </Notice>
-        )}
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );
@@ -727,7 +733,7 @@ function Flight({
       data-status={status}
     >
       <AutoHeight>
-        <Header brand={airline} source={`${airline.name} ${flight}`} meta={meta[status]} />
+        <Header brand={airline} source={`${airline.name} ${flight}`} meta={meta[status]} metaKey={status} />
 
         {renderMap ? (
           <MapFrame label={`Route from ${from.city} to ${to.city}`} aspect={ARC_ASPECT}>
@@ -770,46 +776,51 @@ function Flight({
 
         {!cancelled && <Facts facts={facts} />}
 
-        {delayed && (
-          <Notice tone="warn">
-            <b>New departure {from.newTime}.</b> {note ?? "The aircraft is arriving late from its previous flight."}
-          </Notice>
-        )}
-        {status === "gate-change" && (
-          <Notice tone="warn">
-            <b>
-              Now Gate {gate}, not {oldGate}.
-            </b>{" "}
-            {note ?? "Boarding time stays the same."}
-          </Notice>
-        )}
-        {cancelled && (
-          <Notice tone="bad">
-            <b>{airline.name} cancelled this flight.</b>{" "}
-            {note ?? `There is a free seat on ${alternative.flight} at ${alternative.time}, with no change fee.`}
-          </Notice>
-        )}
-
-        {cancelled ? (
-          <Actions split>
-            <Button onClick={onOptions}>Other options</Button>
-            <Button kind="primary" onClick={onRebook}>
-              Rebook {alternative.flight}
-            </Button>
-          </Actions>
-        ) : (
-          <div className={t.split}>
-            <span className={t.booking}>
-              <Fine>Booking {confirmation}</Fine>
-              <CopyButton value={confirmation} label="Copy booking code" />
-            </span>
-            {status !== "landed" && (
-              <Button icon={<Icon.ticket size={14} />} onClick={onBoardingPass} kind={status === "boarding" ? "primary" : "secondary"}>
-                Boarding pass
-              </Button>
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={status}>
+          <Stack gap={12}>
+            {delayed && (
+              <Notice tone="warn">
+                <b>New departure {from.newTime}.</b> {note ?? "The aircraft is arriving late from its previous flight."}
+              </Notice>
             )}
-          </div>
-        )}
+            {status === "gate-change" && (
+              <Notice tone="warn">
+                <b>
+                  Now Gate {gate}, not {oldGate}.
+                </b>{" "}
+                {note ?? "Boarding time stays the same."}
+              </Notice>
+            )}
+            {cancelled && (
+              <Notice tone="bad">
+                <b>{airline.name} cancelled this flight.</b>{" "}
+                {note ?? `There is a free seat on ${alternative.flight} at ${alternative.time}, with no change fee.`}
+              </Notice>
+            )}
+
+            {cancelled ? (
+              <Actions split>
+                <Button onClick={onOptions}>Other options</Button>
+                <Button kind="primary" onClick={onRebook}>
+                  Rebook {alternative.flight}
+                </Button>
+              </Actions>
+            ) : (
+              <div className={t.split}>
+                <span className={t.booking}>
+                  <Fine>Booking {confirmation}</Fine>
+                  <CopyButton value={confirmation} label="Copy booking code" />
+                </span>
+                {status !== "landed" && (
+                  <Button icon={<Icon.ticket size={14} />} onClick={onBoardingPass} kind={status === "boarding" ? "primary" : "secondary"}>
+                    Boarding pass
+                  </Button>
+                )}
+              </div>
+            )}
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );

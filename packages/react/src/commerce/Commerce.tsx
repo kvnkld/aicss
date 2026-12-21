@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CopyButton,
+  Crossfade,
   Enter,
   Fine,
   Header,
@@ -336,7 +337,7 @@ function Checkout({
       data-status={phase}
     >
       <AutoHeight>
-        <Header brand={merchant} source={merchant.name} meta={pill[phase]} />
+        <Header brand={merchant} source={merchant.name} meta={pill[phase]} metaKey={phase} />
         <div className={c.items}>
           {items.map((item, i) => (
             <Item key={`${item.name}-${i}`} item={item} />
@@ -351,61 +352,66 @@ function Checkout({
           </Notice>
         )}
 
-        {open && (
-          <Stack gap={8}>
-            <Actions split>
-              <Button disabled={phase === "paying"} onClick={decline}>
-                Decline
-              </Button>
-              <Button kind="primary" loading={phase === "paying"} onClick={pay}>
-                Pay {sum}
-              </Button>
-            </Actions>
-            <Fine>Nothing is charged until you approve. This request expires in {expiresIn}.</Fine>
-          </Stack>
-        )}
+        {/* Buttons, then the outcome: one region that crossfades, so the card never pops. */}
+        <Crossfade k={open ? "open" : phase}>
+          <>
+          {open && (
+            <Stack gap={8}>
+              <Actions split>
+                <Button disabled={phase === "paying"} onClick={decline}>
+                  Decline
+                </Button>
+                <Button kind="primary" loading={phase === "paying"} onClick={pay}>
+                  Pay {sum}
+                </Button>
+              </Actions>
+              <Fine>Nothing is charged until you approve. This request expires in {expiresIn}.</Fine>
+            </Stack>
+          )}
 
-        {phase === "verify" && (
-          <Notice icon={<Icon.phone size={14} />}>
-            <b>Confirm the payment in your banking app.</b> {note ?? "Your bank asked for a second check. The card waits here until it is done."}
-          </Notice>
-        )}
-        {phase === "paid" && (
-          <Notice tone="good">
-            <b>
-              Paid {sum} at {paidAt}.
-            </b>{" "}
-            {note ?? `Order ${orderId} is placed with ${merchant.name}.`}
-          </Notice>
-        )}
-        {phase === "declined" && (
-          <Notice icon={<Icon.x size={14} />}>
-            <b>You declined.</b> {note ?? "Nothing was charged."}
-          </Notice>
-        )}
-        {phase === "failed" && (
-          <Stack gap={8}>
-            <Notice tone="bad">
-              <b>The payment did not go through.</b> {note ?? `${payWith} was declined. Try again or use another card.`}
+          {phase === "verify" && (
+            <Notice icon={<Icon.phone size={14} />}>
+              <b>Confirm the payment in your banking app.</b> {note ?? "Your bank asked for a second check. The card waits here until it is done."}
             </Notice>
-            <Actions split>
-              <Button onClick={onChangeMethod}>Change card</Button>
-              <Button kind="primary" onClick={pay}>
-                Try again
+          )}
+          {phase === "paid" && (
+            <Notice tone="good">
+              <b>
+                Paid {sum} at {paidAt}.
+              </b>{" "}
+              {note ?? `Order ${orderId} is placed with ${merchant.name}.`}
+            </Notice>
+          )}
+          {phase === "declined" && (
+            <Notice icon={<Icon.x size={14} />}>
+              <b>You declined.</b> {note ?? "Nothing was charged."}
+            </Notice>
+          )}
+          {phase === "failed" && (
+            <Stack gap={8}>
+              <Notice tone="bad">
+                <b>The payment did not go through.</b> {note ?? `${payWith} was declined. Try again or use another card.`}
+              </Notice>
+              <Actions split>
+                <Button onClick={onChangeMethod}>Change card</Button>
+                <Button kind="primary" onClick={pay}>
+                  Try again
+                </Button>
+              </Actions>
+            </Stack>
+          )}
+          {phase === "expired" && (
+            <Stack gap={8}>
+              <Notice icon={<Icon.clock size={14} />}>
+                <b>This request expired.</b> {note ?? "Nothing was charged. Prices can change, so get a fresh checkout."}
+              </Notice>
+              <Button block icon={<Icon.refresh size={13} />} onClick={onRetry}>
+                Ask again
               </Button>
-            </Actions>
-          </Stack>
-        )}
-        {phase === "expired" && (
-          <Stack gap={8}>
-            <Notice icon={<Icon.clock size={14} />}>
-              <b>This request expired.</b> {note ?? "Nothing was charged. Prices can change, so get a fresh checkout."}
-            </Notice>
-            <Button block icon={<Icon.refresh size={13} />} onClick={onRetry}>
-              Ask again
-            </Button>
-          </Stack>
-        )}
+            </Stack>
+          )}
+          </>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );
@@ -505,7 +511,7 @@ function Order({
   return (
     <Card label={`Order from ${merchant.name}: ${ORDER_TITLE[status]}`} announce={ORDER_TITLE[status]} className={className} data-variant="order" data-status={status}>
       <AutoHeight gap={14}>
-        <Header brand={merchant} source={merchant.name} meta={meta[status]} />
+        <Header brand={merchant} source={merchant.name} meta={meta[status]} metaKey={status} />
         <Stack>
           <Title>{ORDER_TITLE[status]}</Title>
           {first && (
@@ -554,57 +560,62 @@ function Order({
 
         <Track steps={steps} current={ORDER_STEP[status]} tone={tone} label={returnFlow ? "Return progress" : "Delivery progress"} />
 
-        {status === "delayed" && (
-          <Notice tone="warn">
-            <b>Now arriving {newEta}.</b> {note ?? `${carrier.name} reported a weather delay at the sorting hub.`}
-          </Notice>
-        )}
-        {status === "issue" && (
-          <Notice tone="bad">
-            <b>{carrier.name} could not deliver today.</b> {note ?? "No one was home to sign. The next try is tomorrow unless you pick a time."}
-          </Notice>
-        )}
-        {status === "cancelled" && (
-          <Notice icon={<Icon.x size={14} />}>
-            <b>Cancelled before it shipped.</b> {note ?? `${refund} goes back to your card.`}
-          </Notice>
-        )}
-        {status === "refunded" && (
-          <Notice tone="good">
-            <b>{refund} refunded.</b> {note ?? "It shows up on your card in a few days."}
-          </Notice>
-        )}
+        {/* The outcome region crossfades as a whole when the state changes. */}
+        <Crossfade k={status}>
+          <Stack gap={12}>
+            {status === "delayed" && (
+              <Notice tone="warn">
+                <b>Now arriving {newEta}.</b> {note ?? `${carrier.name} reported a weather delay at the sorting hub.`}
+              </Notice>
+            )}
+            {status === "issue" && (
+              <Notice tone="bad">
+                <b>{carrier.name} could not deliver today.</b> {note ?? "No one was home to sign. The next try is tomorrow unless you pick a time."}
+              </Notice>
+            )}
+            {status === "cancelled" && (
+              <Notice icon={<Icon.x size={14} />}>
+                <b>Cancelled before it shipped.</b> {note ?? `${refund} goes back to your card.`}
+              </Notice>
+            )}
+            {status === "refunded" && (
+              <Notice tone="good">
+                <b>{refund} refunded.</b> {note ?? "It shows up on your card in a few days."}
+              </Notice>
+            )}
 
-        {shipped && (
-          <Rows
-            rows={[
-              {
-                label: "Carrier",
-                value: (
-                  <>
-                    <span>
-                      {carrier.name} {trackingNumber}
-                    </span>
-                    <CopyButton value={trackingNumber.replace(/\s/g, "")} label="Copy tracking number" />
-                  </>
-                ),
-              },
-            ]}
-          />
-        )}
+            {shipped && (
+              <Rows
+                rows={[
+                  {
+                    label: "Carrier",
+                    value: (
+                      <>
+                        <span>
+                          {carrier.name} {trackingNumber}
+                        </span>
+                        <CopyButton value={trackingNumber.replace(/\s/g, "")} label="Copy tracking number" />
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            )}
 
-        {status === "issue" ? (
-          <Actions split>
-            <Button onClick={onDetails}>Details</Button>
-            <Button kind="primary" onClick={onReschedule}>
-              Pick a delivery time
-            </Button>
-          </Actions>
-        ) : status !== "cancelled" && status !== "refunded" ? (
-          <Button block href={trackUrl} onClick={onTrack}>
-            Track on {merchant.name}
-          </Button>
-        ) : null}
+            {status === "issue" ? (
+              <Actions split>
+                <Button onClick={onDetails}>Details</Button>
+                <Button kind="primary" onClick={onReschedule}>
+                  Pick a delivery time
+                </Button>
+              </Actions>
+            ) : status !== "cancelled" && status !== "refunded" ? (
+              <Button block href={trackUrl} onClick={onTrack}>
+                Track on {merchant.name}
+              </Button>
+            ) : null}
+          </Stack>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );
@@ -805,9 +816,10 @@ function PriceWatch({
       data-status={phase}
     >
       <AutoHeight>
-        <Header brand={merchant} source={`Price watch at ${merchant.name}`} meta={meta[phase]} />
+        <Header brand={merchant} source={`Price watch at ${merchant.name}`} meta={meta[phase]} metaKey={phase} />
         <Item item={item} price={false} />
-        <div>
+        <Crossfade k={dropped ? "dropped" : "base"}>
+          <div>
           <p className={c.amount} data-tone={dropped ? "good" : undefined} data-muted={quiet ? "" : undefined}>
             {now}
             {dropped && (
@@ -818,63 +830,70 @@ function PriceWatch({
             )}
           </p>
           <Sub>{dropped ? `Below your target of ${target}` : `Tell me at ${target} or less`}</Sub>
-        </div>
-        <Chart history={series} target={targetValue} tone={dropped ? "good" : undefined} muted={quiet} />
+          </div>
+        </Crossfade>
+        <Crossfade k={dropped ? "dropped" : "base"}>
+          <Chart history={series} target={targetValue} tone={dropped ? "good" : undefined} muted={quiet} />
+        </Crossfade>
 
-        {phase === "watching" && (
-          <div className={c.amountRow}>
-            <Fine>
-              Checks {frequency}, last at {checkedAt}
-            </Fine>
-            <Button
-              kind="quiet"
-              onClick={() => {
-                if (!onStop) return warnNoHandler("CommerceCard price-watch", "onStop");
-                onStop();
-                setPhase("stopped");
-              }}
-            >
-              Stop
-            </Button>
-          </div>
-        )}
-        {dropped && (
-          <Actions split>
-            <Button
-              onClick={() => {
-                if (!onKeepWatching) return warnNoHandler("CommerceCard price-watch", "onKeepWatching");
-                onKeepWatching();
-                setPhase("watching");
-              }}
-            >
-              Keep watching
-            </Button>
-            <Button kind="primary" onClick={onBuy}>
-              Review and buy
-            </Button>
-          </Actions>
-        )}
-        {phase === "out-of-stock" && (
-          <Notice tone="warn">
-            <b>Sold out at {merchant.name}.</b> {note ?? "I keep checking and tell you when it is back."}
-          </Notice>
-        )}
-        {phase === "stopped" && (
-          <div className={c.amountRow}>
-            <Fine>Not checking anymore</Fine>
-            <Button
-              kind="quiet"
-              icon={<Icon.refresh size={13} />}
-              onClick={() => {
-                if (!onResume) return warnNoHandler("CommerceCard price-watch", "onResume");
-                onResume();
-                setPhase("watching");
-              }}
-            >
-              Watch again
-            </Button>
-          </div>
-        )}
+        <Crossfade k={phase}>
+          <>
+          {phase === "watching" && (
+            <div className={c.amountRow}>
+              <Fine>
+                Checks {frequency}, last at {checkedAt}
+              </Fine>
+              <Button
+                kind="quiet"
+                onClick={() => {
+                  if (!onStop) return warnNoHandler("CommerceCard price-watch", "onStop");
+                  onStop();
+                  setPhase("stopped");
+                }}
+              >
+                Stop
+              </Button>
+            </div>
+          )}
+          {dropped && (
+            <Actions split>
+              <Button
+                onClick={() => {
+                  if (!onKeepWatching) return warnNoHandler("CommerceCard price-watch", "onKeepWatching");
+                  onKeepWatching();
+                  setPhase("watching");
+                }}
+              >
+                Keep watching
+              </Button>
+              <Button kind="primary" onClick={onBuy}>
+                Review and buy
+              </Button>
+            </Actions>
+          )}
+          {phase === "out-of-stock" && (
+            <Notice tone="warn">
+              <b>Sold out at {merchant.name}.</b> {note ?? "I keep checking and tell you when it is back."}
+            </Notice>
+          )}
+          {phase === "stopped" && (
+            <div className={c.amountRow}>
+              <Fine>Not checking anymore</Fine>
+              <Button
+                kind="quiet"
+                icon={<Icon.refresh size={13} />}
+                onClick={() => {
+                  if (!onResume) return warnNoHandler("CommerceCard price-watch", "onResume");
+                  onResume();
+                  setPhase("watching");
+                }}
+              >
+                Watch again
+              </Button>
+            </div>
+          )}
+          </>
+        </Crossfade>
       </AutoHeight>
     </Card>
   );

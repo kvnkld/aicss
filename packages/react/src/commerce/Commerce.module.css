@@ -16,6 +16,7 @@
 
 .amount {
   margin: 0;
+  transition: color 280ms var(--ac-ease);
   font-size: 24px;
   font-weight: 600;
   line-height: 30px;
@@ -102,6 +103,7 @@
 
 .chartDot {
   position: absolute;
+  transition: background 280ms var(--ac-ease);
   margin-left: -6px;
   width: 8px;
   height: 8px;
