@@ -31,7 +31,11 @@
     "./message-actions": "./src/message-actions/index.ts",
     "./secure-input": "./src/secure-input/index.ts",
     "./voice-chat": "./src/voice-chat/index.ts",
-    "./ai-bot-avatar": "./src/ai-bot-avatar/index.ts"
+    "./ai-bot-avatar": "./src/ai-bot-avatar/index.ts",
+    "./commerce": "./src/commerce/index.ts",
+    "./travel": "./src/travel/index.ts",
+    "./schedule": "./src/schedule/index.ts",
+    "./message-draft": "./src/message-draft/index.ts"
   },
   "peerDependencies": {
     "react": ">=18",

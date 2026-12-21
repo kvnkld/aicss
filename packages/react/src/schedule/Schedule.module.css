@@ -1,0 +1,293 @@
+/* Schedule: what only these cards need. The surface, tokens and parts come from shared/AgentCard. */
+
+.when {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Date tile: month over day, like a torn-off calendar page. */
+.date {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 44px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ac-card);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.month {
+  width: 100%;
+  padding: 2px 0 1px;
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
+
+.day {
+  padding: 1px 0 3px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.date[data-muted] .month {
+  background: var(--ac-faint);
+}
+
+.whenText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.struck {
+  color: var(--ac-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ac-fg);
+}
+
+.line > svg {
+  flex: none;
+  color: var(--ac-muted);
+}
+
+.line > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.line[data-muted] {
+  color: var(--ac-muted);
+}
+
+/* ---------- Day strip: the slot among the rest of the day ---------- */
+
+.strip {
+  position: relative;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+}
+
+.hour {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.5px;
+  background: var(--ac-line);
+}
+
+.hourLabel {
+  position: absolute;
+  bottom: 3px;
+  padding-left: 4px;
+  color: var(--ac-faint);
+  font-size: 10px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.block {
+  position: absolute;
+  top: 7px;
+  height: 12px;
+  border-radius: 4px;
+  transition:
+    left 280ms var(--ac-ease),
+    width 280ms var(--ac-ease);
+}
+
+.block[data-kind="other"] {
+  background: color-mix(in srgb, var(--ac-fg) 12%, var(--ac-sunk));
+  color: var(--ac-muted);
+}
+
+.block[data-kind="new"] {
+  z-index: 1;
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+}
+
+.block[data-kind="new"][data-clash] {
+  top: 12px;
+  background: var(--ac-bad);
+  color: #ffffff;
+  box-shadow: 0 0 0 1.5px var(--ac-sunk);
+}
+
+/* ---------- Routine ---------- */
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.headText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.headName {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.history {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+.run {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ac-fill-hover);
+}
+
+.run[data-ok] {
+  background: color-mix(in srgb, var(--ac-good) 55%, transparent);
+}
+
+.run[data-fail] {
+  background: var(--ac-bad);
+}
+
+.run[data-skip] {
+  height: 30%;
+}
+
+.historyLabel {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--ac-muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* ---------- Routine, inline ---------- */
+
+.inline[data-layout="inline"] {
+  width: auto;
+  max-width: 100%;
+  min-height: 40px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+
+/* The inline Turn on button fits the row, so every row is the same height. */
+.inline .compact {
+  height: 24px;
+  margin-right: -4px;
+  padding: 0 10px;
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inlineText > span[data-tone="bad"] {
+  color: var(--ac-bad);
+}
+
+.inlineText {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inlineText > span:first-child {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inlineText > span:last-child {
+  flex: none;
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eventTitle {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+.eventTitle[data-struck] {
+  color: var(--ac-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.eventTime {
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.headSub {
+  color: var(--ac-muted);
+}
+
+.headEnd {
+  flex: none;
+  padding-top: 1px;
+}
+
+.bad {
+  color: var(--ac-bad);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

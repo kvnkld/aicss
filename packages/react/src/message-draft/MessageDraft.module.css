@@ -1,0 +1,306 @@
+/* Message Draft: what only these cards need. The surface, tokens and parts come from shared/AgentCard. */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -12px;
+  box-shadow:
+    inset 0 0.5px 0 var(--ac-line),
+    inset 0 -0.5px 0 var(--ac-line);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.field + .field {
+  box-shadow: inset 0 0.5px 0 var(--ac-line);
+}
+
+.field > dt {
+  flex: none;
+  width: 52px;
+  color: var(--ac-muted);
+}
+
+.field > dd {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+
+.subject {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.input,
+.area {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ac-fg);
+  font: inherit;
+  outline: none;
+}
+
+.input {
+  height: 36px;
+  font-weight: 500;
+}
+
+/* The body, as plain text or as the editor. Same box either way, so switching never shifts. */
+.body {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.body[data-clamped] {
+  max-height: calc(18px * 5);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+}
+
+.area {
+  display: block;
+  min-height: 18px;
+  resize: none;
+  field-sizing: content;
+}
+
+/* Same box in both modes: the ring fades in around the text, nothing moves. */
+.box {
+  margin: -8px;
+  padding: 8px;
+  border-radius: 8px;
+  transition:
+    box-shadow 200ms var(--ac-ease),
+    background 200ms var(--ac-ease);
+}
+
+.box[data-editing] {
+  background: var(--ac-card);
+  box-shadow:
+    0 0 0 0.5px var(--ac-stroke-active),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.plain {
+  overflow: hidden;
+  color: var(--ac-fg);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.address {
+  color: var(--ac-muted);
+}
+
+.more {
+  align-self: flex-start;
+  margin: -6px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ac-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--ac-fg);
+}
+
+.more:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 6px 10px 6px 6px;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+  box-shadow: inset 0 0 0 0.5px var(--ac-line);
+}
+
+.fileIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.fileText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fileText > span:first-child {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fileText > span:last-child {
+  color: var(--ac-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- Reply ---------- */
+
+.reply {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+}
+
+.replyText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.replyHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.replyHead > span:first-child {
+  font-weight: 500;
+}
+
+.replyHead > span:last-child {
+  flex: none;
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Chat ---------- */
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+}
+
+.bubble {
+  max-width: 85%;
+  padding: 7px 11px;
+  border-radius: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble[data-from="me"] {
+  align-self: flex-end;
+  border-bottom-right-radius: 5px;
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+}
+
+.bubble[data-from="me"][data-draft] {
+  background: var(--ac-card);
+  color: var(--ac-fg);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke);
+}
+
+.bubble[data-from="them"] {
+  align-self: flex-start;
+  border-bottom-left-radius: 5px;
+  background: var(--ac-card);
+  box-shadow: 0 0 0 0.5px var(--ac-line);
+}
+
+.bubble[data-failed] {
+  opacity: 0.6;
+}
+
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-end;
+  padding-right: 2px;
+  color: var(--ac-muted);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt[data-tone="bad"] {
+  color: var(--ac-bad);
+}
+
+.chatArea {
+  align-self: stretch;
+  padding: 7px 11px;
+  border-radius: 16px;
+  border-bottom-right-radius: 5px;
+  background: var(--ac-card);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke-active);
+}
+
+.to {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.toText > span:first-child {
+  font-weight: 500;
+}
+
+.toText > span:last-child {
+  color: var(--ac-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}

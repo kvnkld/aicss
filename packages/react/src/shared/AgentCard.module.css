@@ -1,0 +1,1534 @@
+/*
+ * Agent cards: the shared base for Commerce, Travel, Schedule and Message
+ * Draft. One surface, one header, one track, one button set, so every card
+ * that an agent drops into a conversation reads as the same family.
+ *
+ * Theme follows the nearest [data-theme] ancestor, then .dark, then the OS.
+ */
+.card {
+  --ac-fg: #1a1a1a;
+  --ac-muted: #8f8f8f;
+  --ac-faint: #b5b5b5;
+  --ac-card: #ffffff;
+  --ac-sunk: #f7f7f7;
+  --ac-fill: rgba(0, 0, 0, 0.05);
+  --ac-fill-hover: rgba(0, 0, 0, 0.08);
+  --ac-line: rgba(0, 0, 0, 0.08);
+  --ac-stroke: rgba(0, 0, 0, 0.08);
+  --ac-stroke-active: rgba(26, 26, 26, 0.72);
+  --ac-accent: #0b0d12;
+  --ac-accent-hover: #2a2f3a;
+  --ac-on-accent: #ffffff;
+  --ac-progress: #1a1a1a;
+  --ac-good: #1a8a4c;
+  --ac-warn: #b45309;
+  --ac-bad: #dc2626;
+  --ac-focus: #006aff;
+  --ac-skeleton: #f0f0f0;
+  --ac-shimmer: rgba(255, 255, 255, 0.6);
+  /* Map */
+  --ac-map-land: #f1f0ec;
+  --ac-map-block: #e8e6e0;
+  --ac-map-park: #dcecd5;
+  --ac-map-water: #cfe1f2;
+  --ac-map-road: #ffffff;
+  --ac-map-road-edge: rgba(0, 0, 0, 0.06);
+  --ac-map-major: #fbfaf7;
+  --ac-map-route: #1a1a1a;
+  --ac-drop:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 2px 6px rgba(0, 0, 0, 0.02);
+  --ac-shadow:
+    0 0 0 0.5px var(--ac-stroke),
+    var(--ac-drop);
+  --ac-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  box-sizing: border-box;
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ac-card);
+  color: var(--ac-fg);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  box-shadow: var(--ac-shadow);
+  -webkit-font-smoothing: antialiased;
+}
+
+.card *,
+.card *::before,
+.card *::after {
+  box-sizing: border-box;
+}
+
+.card[data-busy] {
+  cursor: progress;
+}
+
+:global([data-theme="dark"]) .card,
+:global(.dark) .card {
+  --ac-fg: #f5f5f5;
+  --ac-muted: #9a9a9a;
+  --ac-faint: #6b6b6b;
+  --ac-card: #1a1a1a;
+  --ac-sunk: #212121;
+  --ac-fill: rgba(255, 255, 255, 0.07);
+  --ac-fill-hover: rgba(255, 255, 255, 0.11);
+  --ac-line: rgba(255, 255, 255, 0.09);
+  --ac-stroke: rgba(255, 255, 255, 0.12);
+  --ac-stroke-active: rgba(255, 255, 255, 0.78);
+  --ac-accent: #f5f5f5;
+  --ac-accent-hover: #ffffff;
+  --ac-on-accent: #0a0a0a;
+  --ac-progress: #f5f5f5;
+  --ac-good: #4ade80;
+  --ac-warn: #f5a524;
+  --ac-bad: #f87171;
+  --ac-focus: #3d8bff;
+  --ac-skeleton: #262626;
+  --ac-shimmer: rgba(255, 255, 255, 0.04);
+  --ac-map-land: #222222;
+  --ac-map-block: #282828;
+  --ac-map-park: #22301f;
+  --ac-map-water: #1c2836;
+  --ac-map-road: #343434;
+  --ac-map-road-edge: rgba(255, 255, 255, 0.03);
+  --ac-map-major: #3c3c3c;
+  --ac-map-route: #f5f5f5;
+  --ac-drop: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --ac-shadow:
+    0 0 0 0.5px var(--ac-stroke),
+    var(--ac-drop);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .card {
+    --ac-fg: #f5f5f5;
+    --ac-muted: #9a9a9a;
+    --ac-faint: #6b6b6b;
+    --ac-card: #1a1a1a;
+    --ac-sunk: #212121;
+    --ac-fill: rgba(255, 255, 255, 0.07);
+    --ac-fill-hover: rgba(255, 255, 255, 0.11);
+    --ac-line: rgba(255, 255, 255, 0.09);
+    --ac-stroke: rgba(255, 255, 255, 0.12);
+    --ac-stroke-active: rgba(255, 255, 255, 0.78);
+    --ac-accent: #f5f5f5;
+    --ac-accent-hover: #ffffff;
+    --ac-on-accent: #0a0a0a;
+    --ac-progress: #f5f5f5;
+    --ac-good: #4ade80;
+    --ac-warn: #f5a524;
+    --ac-bad: #f87171;
+    --ac-focus: #3d8bff;
+    --ac-skeleton: #262626;
+  --ac-shimmer: rgba(255, 255, 255, 0.04);
+    --ac-map-land: #222222;
+    --ac-map-block: #282828;
+    --ac-map-park: #22301f;
+    --ac-map-water: #1c2836;
+    --ac-map-road: #343434;
+    --ac-map-road-edge: rgba(255, 255, 255, 0.03);
+    --ac-map-major: #3c3c3c;
+    --ac-map-route: #f5f5f5;
+    --ac-drop: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --ac-shadow:
+      0 0 0 0.5px var(--ac-stroke),
+      var(--ac-drop);
+  }
+}
+
+/* ---------- Height that follows the content ---------- */
+
+.auto {
+  overflow: hidden;
+  /* Room for focus rings and hairlines at the edge of the clipped box. */
+  /* Reaches the card edge, so full-bleed rows and hover fills are never cut. */
+  margin: -12px;
+  padding: 12px;
+  transition: height 280ms var(--ac-ease);
+}
+
+.auto[data-still] {
+  transition: none;
+}
+
+/* ---------- Entrance for sections that come and go ---------- */
+
+.enter {
+  animation: ac-in 240ms var(--ac-ease) both;
+}
+
+/* Cards that render with their content (history, a reload) do not replay entrances. */
+.enter[data-still],
+.track[data-still] .node::before,
+.track[data-still] .swapIcon {
+  animation: none;
+}
+
+@keyframes ac-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Header ---------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 20px;
+}
+
+.source {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  flex: none;
+  max-width: 62%;
+  overflow: hidden;
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.strike {
+  margin-right: 4px;
+  color: var(--ac-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* ---------- Logo ---------- */
+
+.logo {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ac-logo);
+  color: var(--ac-logo-ink, #ffffff);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* Hairline inside the tile, so light logos still have an edge on white. */
+.logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+}
+
+:global([data-theme="dark"]) .logo::after,
+:global(.dark) .logo::after {
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .logo::after {
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Dark tiles step up a little on a dark card, so the tile keeps its shape. */
+:global([data-theme="dark"]) .logo,
+:global(.dark) .logo {
+  background: var(--ac-logo-dark, var(--ac-logo));
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .logo {
+    background: var(--ac-logo-dark, var(--ac-logo));
+  }
+}
+
+.logo[data-size="lg"] {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.logo svg {
+  display: block;
+}
+
+/* ---------- Type ---------- */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+.sub {
+  margin: 0;
+  color: var(--ac-muted);
+}
+
+.fine {
+  margin: 0;
+  color: var(--ac-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.one {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tone[data-tone="good"] {
+  color: var(--ac-good);
+}
+
+.tone[data-tone="warn"] {
+  color: var(--ac-warn);
+}
+
+.tone[data-tone="bad"] {
+  color: var(--ac-bad);
+}
+
+/* ---------- Status pill ---------- */
+
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--ac-fill);
+  color: var(--ac-fg);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill[data-tone="good"] {
+  background: color-mix(in srgb, var(--ac-good) 12%, transparent);
+  color: var(--ac-good);
+}
+
+.pill[data-tone="warn"] {
+  background: color-mix(in srgb, var(--ac-warn) 12%, transparent);
+  color: var(--ac-warn);
+}
+
+.pill[data-tone="bad"] {
+  background: color-mix(in srgb, var(--ac-bad) 12%, transparent);
+  color: var(--ac-bad);
+}
+
+.pill svg {
+  flex: none;
+}
+
+/* ---------- Notice line (outcome of an action) ---------- */
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+  color: var(--ac-fg);
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.notice:focus {
+  outline: none;
+}
+
+.notice:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 1.5px;
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 1.5px;
+}
+
+.notice[data-tone="good"] > svg {
+  color: var(--ac-good);
+}
+
+.notice[data-tone="warn"] > svg {
+  color: var(--ac-warn);
+}
+
+.notice[data-tone="bad"] > svg {
+  color: var(--ac-bad);
+}
+
+.noticeText {
+  flex: 1;
+  min-width: 0;
+}
+
+.noticeText b {
+  font-weight: 500;
+}
+
+/* ---------- Key value rows ---------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  /* Centered, so a row with a card badge keeps its label on the same line. */
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row dt {
+  flex: none;
+  color: var(--ac-muted);
+}
+
+.row dd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.row dd > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row[data-total] {
+  padding-top: 8px;
+  box-shadow: inset 0 0.5px 0 var(--ac-line);
+}
+
+.row[data-total] {
+  align-items: center;
+}
+
+.row[data-total] dt,
+.row[data-total] dd {
+  color: var(--ac-fg);
+  font-weight: 600;
+}
+
+/* The total is the number people look for: one step up. */
+.row[data-total] dd {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+}
+
+.divider {
+  height: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: 0 0.5px 0 var(--ac-line);
+}
+
+/* ---------- Grid of facts (gate, seat, terminal) ---------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(var(--ac-cols, 4), minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fact dt {
+  color: var(--ac-muted);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+.fact dd {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fact[data-changed] dd {
+  color: var(--ac-warn);
+}
+
+/* ---------- Progress track ---------- */
+
+.track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+}
+
+.step:first-child {
+  flex: none;
+}
+
+/* The line leading into each step. */
+/*
+ * 6px between a line and a dot. Next to the current step the gap is taken
+ * from the outer edge of its halo (6px past the dot), so it reads the same.
+ */
+.line {
+  --ac-gap: 6px;
+  --ac-halo: 6px;
+  position: relative;
+  flex: 1;
+  height: 3px;
+  margin: 0 var(--ac-gap);
+  overflow: hidden;
+  transition: margin 280ms var(--ac-ease);
+  border-radius: 999px;
+  background: var(--ac-fill);
+}
+
+.line[data-before-current] {
+  margin-right: calc(var(--ac-gap) + var(--ac-halo));
+}
+
+.line[data-after-current] {
+  margin-left: calc(var(--ac-gap) + var(--ac-halo));
+}
+
+/* A muted track has no halo. */
+.track[data-tone="muted"] .line {
+  margin: 0 var(--ac-gap);
+}
+
+.line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ac-progress);
+  transform: scaleX(var(--ac-fill-to, 0));
+  transform-origin: left center;
+  transition: transform 520ms var(--ac-ease) var(--ac-delay, 0ms);
+}
+
+.track[data-tone="muted"] .line::after {
+  background: var(--ac-faint);
+}
+
+.node {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ac-card);
+  color: var(--ac-faint);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke);
+  transition:
+    background 280ms var(--ac-ease) var(--ac-delay, 0ms),
+    color 280ms var(--ac-ease) var(--ac-delay, 0ms),
+    box-shadow 280ms var(--ac-ease) var(--ac-delay, 0ms);
+}
+
+.node[data-state="done"],
+.node[data-state="current"] {
+  background: var(--ac-progress);
+  color: var(--ac-card);
+  box-shadow: 0 0 0 0.5px var(--ac-progress);
+}
+
+/* The current step carries a soft halo, so the eye lands on it. */
+.node[data-state="current"]::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac-progress) 10%, transparent);
+  animation: ac-halo-in 320ms var(--ac-ease) var(--ac-delay, 0ms) both;
+}
+
+@keyframes ac-halo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.node[data-tone="warn"] {
+  background: var(--ac-warn);
+  box-shadow: 0 0 0 0.5px var(--ac-warn);
+  color: #ffffff;
+}
+
+.node[data-tone="warn"]::before {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac-warn) 16%, transparent);
+}
+
+.node[data-tone="bad"] {
+  background: var(--ac-bad);
+  box-shadow: 0 0 0 0.5px var(--ac-bad);
+  color: #ffffff;
+}
+
+.node[data-tone="bad"]::before {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac-bad) 16%, transparent);
+}
+
+.track[data-tone="muted"] .node[data-state="done"],
+.track[data-tone="muted"] .node[data-state="current"] {
+  background: var(--ac-fill);
+  color: var(--ac-muted);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke);
+}
+
+.track[data-tone="muted"] .node::before {
+  display: none;
+}
+
+.nodeIcon {
+  display: grid;
+  place-items: center;
+}
+
+.nodeIcon > * {
+  grid-area: 1 / 1;
+}
+
+.trackLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--ac-muted);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+.trackLabels > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trackLabels > span[data-on] {
+  color: var(--ac-fg);
+  font-weight: 500;
+}
+
+/* ---------- Buttons ---------- */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actions[data-split] > * {
+  flex: 1 1 0;
+}
+
+.btn {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ac-fg);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 150ms var(--ac-ease);
+}
+
+/* Quiet buttons at the edge of a row line their label up with the content edge. */
+/*
+ * Quiet buttons sit on a line of text (Receipt ... PDF, Checks every ... Stop).
+ * They give back their extra height, so the row is as tall as its text and
+ * the card keeps 12px below the text, like on the sides.
+ */
+.btn[data-kind="quiet"] {
+  margin-block: -7px;
+}
+
+.btn[data-kind="quiet"]:first-child:not(:only-child) {
+  margin-left: -12px;
+}
+
+.btn[data-kind="quiet"]:last-child:not(:only-child) {
+  margin-right: -12px;
+}
+
+/* Bigger hit area on touch screens, same look. */
+@media (pointer: coarse) {
+  .btn::after,
+  .copy::after,
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  .copy,
+  .switch {
+    position: relative;
+  }
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--ac-fill);
+  transition:
+    background 150ms var(--ac-ease),
+    transform 150ms var(--ac-ease);
+}
+
+.btn:hover:not(:disabled)::before {
+  background: var(--ac-fill-hover);
+}
+
+.btn[data-kind="primary"] {
+  color: var(--ac-on-accent);
+}
+
+.btn[data-kind="primary"]::before {
+  background: var(--ac-accent);
+}
+
+.btn[data-kind="primary"]:hover:not(:disabled)::before {
+  background: var(--ac-accent-hover);
+}
+
+.btn[data-kind="quiet"]::before {
+  background: transparent;
+}
+
+.btn[data-kind="quiet"] {
+  color: var(--ac-muted);
+}
+
+.btn[data-kind="quiet"]:hover:not(:disabled) {
+  color: var(--ac-fg);
+}
+
+.btn[data-kind="quiet"]:hover:not(:disabled)::before {
+  background: var(--ac-fill);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.btn:disabled {
+  cursor: default;
+}
+
+.btn:disabled:not([data-loading]) {
+  opacity: 0.4;
+}
+
+.btn[data-block] {
+  width: 100%;
+}
+
+.btn[data-icon-only] {
+  width: 30px;
+  padding: 0;
+}
+
+.btnLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 150ms var(--ac-ease);
+}
+
+/* Loading keeps the label in the flow, so the button never changes width. */
+.btn[data-loading] .btnLabel {
+  opacity: 0;
+}
+
+.btnSpin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: ac-fade 150ms var(--ac-ease) both;
+}
+
+@keyframes ac-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.spin {
+  animation: ac-spin 0.7s linear infinite;
+}
+
+@keyframes ac-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn:focus-visible,
+.focusable:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 1.5px;
+}
+
+/* ---------- Switch ---------- */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ac-fill-hover);
+  cursor: pointer;
+  transition: background 200ms var(--ac-ease);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: transform 220ms var(--ac-ease);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--ac-good);
+}
+
+.switch[aria-checked="true"]::after {
+  transform: translateX(12px);
+}
+
+.switch:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 1.5px;
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Thumb (product, attachment) ---------- */
+
+.thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ac-sunk);
+}
+
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--ac-line);
+  pointer-events: none;
+}
+
+.thumb svg {
+  display: block;
+}
+
+.qty {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 1;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--ac-card);
+  color: var(--ac-fg);
+  box-shadow: 0 0 0 0.5px var(--ac-stroke);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Item line (thumb + name + price) ---------- */
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemName {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.itemDetail {
+  overflow: hidden;
+  color: var(--ac-muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.itemPrice {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Map ---------- */
+
+.map {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ac-map-land);
+  isolation: isolate;
+}
+
+.map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--ac-line);
+  pointer-events: none;
+}
+
+.map > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A real map (Mapbox, Google, an image) fills the frame. */
+.mapCustom {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.mapCustom > * {
+  width: 100%;
+  height: 100%;
+}
+
+.mapCustom img {
+  display: block;
+  object-fit: cover;
+}
+
+.mapLand {
+  fill: var(--ac-map-land);
+}
+
+.mapBlock {
+  fill: var(--ac-map-block);
+}
+
+.mapPark {
+  fill: var(--ac-map-park);
+}
+
+.mapWater {
+  fill: var(--ac-map-water);
+}
+
+.mapRoadEdge {
+  fill: none;
+  stroke: var(--ac-map-road-edge);
+  stroke-linecap: round;
+}
+
+.mapRoad {
+  fill: none;
+  stroke: var(--ac-map-road);
+  stroke-linecap: round;
+}
+
+.mapMajor {
+  fill: none;
+  stroke: var(--ac-map-major);
+  stroke-linecap: round;
+}
+
+.mapRouteBase {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ac-map-route) 18%, transparent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mapRoute {
+  fill: none;
+  stroke: var(--ac-map-route);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke-dashoffset 700ms var(--ac-ease);
+}
+
+.mapRoute[data-dashed] {
+  stroke-dasharray: 0.1 6;
+  transition: none;
+}
+
+/* Markers sit in HTML over the SVG, so they keep their size at any width. */
+.marker {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  transition:
+    left 700ms var(--ac-ease),
+    top 700ms var(--ac-ease);
+}
+
+.pin {
+  transform: translate(-50%, -100%);
+}
+
+.pin svg {
+  display: block;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.2));
+}
+
+.pinBody {
+  fill: var(--ac-accent);
+}
+
+.pinDot {
+  fill: var(--ac-on-accent);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ac-map-route);
+  box-shadow:
+    0 0 0 2.5px var(--ac-card),
+    0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.dot[data-hollow] {
+  background: var(--ac-card);
+  box-shadow:
+    inset 0 0 0 3px var(--ac-map-route),
+    0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.vehicle {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+  box-shadow:
+    0 0 0 2px var(--ac-card),
+    0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.radar {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ac-map-route) 10%, transparent);
+  animation: ac-radar 2.4s var(--ac-ease) infinite;
+}
+
+.radar[data-late] {
+  animation-delay: 1.2s;
+}
+
+@keyframes ac-radar {
+  from {
+    opacity: 1;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.mapChip {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--ac-card);
+  color: var(--ac-fg);
+  box-shadow:
+    0 0 0 0.5px var(--ac-stroke),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Avatar ---------- */
+
+.avatar {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ac-av, #e9e5ff);
+  color: var(--ac-av-fg, #4b3fc9);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.avatar[data-size="sm"] {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+  letter-spacing: -0.02em;
+}
+
+:global([data-theme="dark"]) .avatar,
+:global(.dark) .avatar {
+  background: color-mix(in srgb, var(--ac-av-fg) 30%, #1a1a1a);
+  color: color-mix(in srgb, var(--ac-av-fg) 35%, #ffffff);
+}
+
+:global([data-theme="dark"]) .thumb svg,
+:global(.dark) .thumb svg {
+  filter: brightness(0.86) saturate(0.9);
+}
+
+:global([data-theme="dark"]) .star,
+:global(.dark) .star {
+  --ac-star-empty: #4a4a4a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .avatar {
+    background: color-mix(in srgb, var(--ac-av-fg) 30%, #1a1a1a);
+    color: color-mix(in srgb, var(--ac-av-fg) 35%, #ffffff);
+  }
+  :global(:root:not([data-theme])) .thumb svg {
+    filter: brightness(0.86) saturate(0.9);
+  }
+  :global(:root:not([data-theme])) .star {
+    --ac-star-empty: #4a4a4a;
+  }
+}
+
+.stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.stack > .avatar {
+  box-shadow: 0 0 0 1.5px var(--ac-card);
+}
+
+.stack > .avatar + .avatar {
+  margin-left: -4px;
+}
+
+/* ---------- Skeleton ---------- */
+
+.skel {
+  display: block;
+  border-radius: 5px;
+  background: var(--ac-skeleton);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ac-shimmer) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: ac-shimmer 1.6s linear infinite;
+}
+
+@keyframes ac-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* ---------- Copy button ---------- */
+
+.copy {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px -2px -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ac-muted);
+  cursor: pointer;
+  transition:
+    background 150ms var(--ac-ease),
+    color 150ms var(--ac-ease);
+}
+
+.copy:hover {
+  background: var(--ac-fill);
+  color: var(--ac-fg);
+}
+
+.copy:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 1px;
+}
+
+.copy > span {
+  display: grid;
+  place-items: center;
+}
+
+.swapIcon {
+  animation: ac-icon-in 220ms var(--ac-ease) both;
+}
+
+@keyframes ac-icon-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.6);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auto,
+  .line::after,
+  .node,
+  .marker,
+  .mapRoute,
+  .switch,
+  .switch::after,
+  .btn::before,
+  .btnLabel {
+    transition: none;
+  }
+  .enter,
+  .node::before,
+  .radar,
+  .skel,
+  .spin,
+  .swapIcon,
+  .btnSpin {
+    animation: none;
+  }
+}
+
+/* ---------- Icon tile ---------- */
+
+.logo[data-tile] {
+  --ac-logo: var(--ac-fill);
+  --ac-logo-dark: var(--ac-fill);
+  background: var(--ac-fill);
+  color: var(--ac-fg);
+}
+
+.logo[data-tile]::after {
+  box-shadow: none;
+}
+
+/* ---------- Rating ---------- */
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ac-fg);
+}
+
+.rating svg {
+  color: #f5a524;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star {
+  --ac-star-empty: #d4d4d4;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ac-star-empty);
+  cursor: pointer;
+  transition:
+    color 150ms var(--ac-ease),
+    transform 150ms var(--ac-ease);
+}
+
+.star[data-on] {
+  color: #f5a524;
+}
+
+.star:active {
+  transform: scale(0.92);
+}
+
+.star:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: -2px;
+}
+
+/* ---------- Plate, chips, inline media ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px 0 3px;
+  border-radius: 999px;
+  background: var(--ac-fill);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.chip[data-plain] {
+  padding: 0 8px;
+}
+
+.chip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Payment card badge ---------- */
+
+.cardLogo {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--ac-muted);
+  vertical-align: middle;
+}
+
+.cardLogo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.cardLogo[data-brand="card"] {
+  background: var(--ac-fill);
+}
+
+.cardLogo svg {
+  display: block;
+}
+
+.payMethod {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.payMethod > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
