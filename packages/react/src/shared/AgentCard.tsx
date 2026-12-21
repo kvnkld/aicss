@@ -407,7 +407,8 @@ export function AutoHeight({ children, gap = 12 }: { children: ReactNode; gap?: 
   useIsoLayoutEffect(() => {
     const el = inner.current;
     if (!el) return;
-    const measure = () => setHeight(el.getBoundingClientRect().height);
+    // Layout height, not the box on screen: a scaled parent (zoom, preview) must not change it.
+    const measure = () => setHeight(el.offsetHeight);
     measure();
     const raf = requestAnimationFrame(() => setStill(false));
     if (typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(raf);
