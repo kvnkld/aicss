@@ -7,6 +7,7 @@ export {
   RECEIPT_STATUSES,
   PRICE_WATCH_STATUSES,
   COMMERCE_DEMO_BRANDS,
+  PriceChart,
 } from "./Commerce";
 export type {
   CommerceCardProps,

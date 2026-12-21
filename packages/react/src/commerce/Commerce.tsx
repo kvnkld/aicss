@@ -784,7 +784,8 @@ function Chart({
   // Beside the dot, at its height: right of it in the first half, left of it in the second.
   const dotY = idx >= 0 ? y(history[idx]) : 0;
   const tipTop = dotY - 11;
-  const tipSide = hoverX < 0.5 ? "translateX(12px)" : "translateX(calc(-100% - 12px))";
+  // Switches side late, so a pass over most of the chart keeps the tip on one side.
+  const tipSide = hoverX < 0.62 ? "translateX(12px)" : "translateX(calc(-100% - 12px))";
   const track = (event: React.PointerEvent) => {
     const r = box.current?.getBoundingClientRect();
     if (!r || r.width === 0) return;
@@ -991,4 +992,6 @@ export function CommerceCard(props: CommerceCardProps) {
 }
 
 export { BRANDS as COMMERCE_DEMO_BRANDS };
+/** The price history chart of the price watch, with hover. */
+export { Chart as PriceChart };
 export type { Brand, LineItem };

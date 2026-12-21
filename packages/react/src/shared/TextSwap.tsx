@@ -63,7 +63,8 @@ export function TextSwap({
   useIsoLayoutEffect(() => {
     const el = liveRef.current;
     if (!el) return;
-    const measure = () => setWidth(el.getBoundingClientRect().width);
+    // Layout width, not the box on screen: a scaled parent (zoom, preview) must not change it.
+    const measure = () => setWidth(parseFloat(getComputedStyle(el).width) || el.offsetWidth);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);

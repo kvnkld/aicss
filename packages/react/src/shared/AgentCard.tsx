@@ -973,9 +973,10 @@ export type LineItem = {
 
 export function Thumb({ item, size = 40 }: { item: LineItem; size?: number }) {
   return (
-    <span className={s.thumb} style={{ width: size, height: size }}>
+    <span className={s.thumb} data-photo={item.image ? "" : undefined} style={{ width: size, height: size }}>
       {item.image ? (
-        <img src={item.image} alt="" width={size} height={size} style={{ objectFit: "cover" }} />
+        // Product photos get room around them, so the product never runs edge to edge.
+        <img src={item.image} alt="" className={s.photo} />
       ) : (
         <Art art={item.art} tint={item.tint} size={size} />
       )}

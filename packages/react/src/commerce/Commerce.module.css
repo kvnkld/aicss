@@ -229,7 +229,7 @@
   font-variant-numeric: tabular-nums;
   transition:
     top 160ms var(--ac-ease),
-    transform 240ms var(--ac-ease);
+    transform 320ms var(--ac-ease);
 }
 
 .chartTipDate {

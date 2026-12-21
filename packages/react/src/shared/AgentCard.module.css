@@ -967,6 +967,18 @@
   background: var(--ac-sunk);
 }
 
+/* Product photos sit on white with a 20% margin: 32px of product in a 40px tile. */
+.thumb[data-photo] {
+  background: #ffffff;
+}
+
+.photo {
+  display: block;
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
 .thumb::after {
   content: "";
   position: absolute;
