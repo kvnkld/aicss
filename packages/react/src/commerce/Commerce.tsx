@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Actions,
   AutoHeight,
@@ -177,6 +177,8 @@ export type PriceWatchProps = Base<PriceWatchStatus> & {
   since?: string;
   /** Price history, oldest first. The last value is the current price. */
   history?: number[];
+  /** A date label per history value, shown when hovering the chart. */
+  historyDates?: string[];
   /** Target as a number on the same scale as `history`. */
   targetValue?: number;
   checkedAt?: string;
@@ -365,7 +367,7 @@ function Checkout({
                   Pay {sum}
                 </Button>
               </Actions>
-              <Fine>Nothing is charged until you approve. This request expires in {expiresIn}.</Fine>
+              <Fine>Not charged until you approve. Expires in {expiresIn}.</Fine>
             </Stack>
           )}
 
@@ -739,31 +741,81 @@ function Receipt({
 /* Price watch: the agent keeps an eye on a price                            */
 /* ------------------------------------------------------------------------ */
 
-function Chart({ history, target, tone, muted }: { history: number[]; target?: number; tone?: "good"; muted?: boolean }) {
+function Chart({
+  history,
+  dates,
+  format,
+  target,
+  tone,
+  muted,
+}: {
+  history: number[];
+  dates?: string[];
+  format: (n: number) => string;
+  target?: number;
+  tone?: "good";
+  muted?: boolean;
+}) {
   const W = 336;
   const H = 64;
   const pad = 6;
+  const box = useRef<HTMLDivElement>(null);
+  // Where the pointer is along the chart, 0 to 1, while hovering.
+  const [hover, setHover] = useState<number | null>(null);
   if (history.length === 0) return null;
   const values = target !== undefined ? [...history, target] : history;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;
-  const x = (i: number) => (i / Math.max(1, history.length - 1)) * W;
+  const n = history.length;
+  // Every price gets its own stretch of the chart, the latest one included.
+  const x = (i: number) => (i / n) * W;
   const y = (v: number) => pad + (1 - (v - min) / range) * (H - pad * 2);
   // Prices step, they do not glide: draw it as a stepped line.
   let d = `M0 ${y(history[0])}`;
-  for (let i = 1; i < history.length; i++) d += ` H${x(i)} V${y(history[i])}`;
+  for (let i = 1; i < n; i++) d += ` H${x(i)} V${y(history[i])}`;
+  d += ` H${W}`;
   const area = `${d} V${H} H0 Z`;
-  const last = history[history.length - 1];
+  const last = history[n - 1];
+
+  // The value under the pointer: each price holds until the next step.
+  const idx = hover === null ? -1 : Math.min(n - 1, Math.floor(hover * n));
+  const hoverX = hover === null ? 0 : hover;
+  // Beside the dot, at its height: right of it in the first half, left of it in the second.
+  const dotY = idx >= 0 ? y(history[idx]) : 0;
+  const tipTop = dotY - 11;
+  const tipSide = hoverX < 0.5 ? "translateX(12px)" : "translateX(calc(-100% - 12px))";
+  const track = (event: React.PointerEvent) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || r.width === 0) return;
+    setHover(Math.min(1, Math.max(0, (event.clientX - r.left) / r.width)));
+  };
 
   return (
-    <div className={c.chartWrap}>
+    <div
+      ref={box}
+      className={c.chartWrap}
+      data-hover={hover === null ? undefined : ""}
+      onPointerMove={track}
+      onPointerEnter={track}
+      onPointerLeave={() => setHover(null)}
+    >
       <svg className={c.chart} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-tone={tone} data-muted={muted ? "" : undefined} aria-hidden>
         <path className={c.chartArea} d={area} />
         {target !== undefined && <line className={c.chartTarget} x1="0" x2={W} y1={y(target)} y2={y(target)} />}
         <path className={c.chartLine} d={d} />
       </svg>
       <span className={c.chartDot} style={{ left: "100%", top: y(last) }} />
+      {idx >= 0 && (
+        <span className={c.chartHover} style={{ left: `calc((100% - 6px) * ${hoverX})` }} aria-hidden>
+          <span className={c.chartRule} />
+          <span className={c.chartHoverDot} data-tone={tone} style={{ top: y(history[idx]) }} />
+          <span className={c.chartTip} style={{ top: tipTop, transform: tipSide }}>
+            {dates?.[idx] ? <span className={c.chartTipDate}>{dates[idx]}</span> : null}
+            {format(history[idx])}
+          </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -778,6 +830,7 @@ function PriceWatch({
   change = "−18%",
   since = "Dec 2",
   history,
+  historyDates,
   targetValue = 340,
   checkedAt = "10:40",
   frequency = "every 6 hours",
@@ -833,7 +886,14 @@ function PriceWatch({
           </div>
         </Crossfade>
         <Crossfade k={dropped ? "dropped" : "base"}>
-          <Chart history={series} target={targetValue} tone={dropped ? "good" : undefined} muted={quiet} />
+          <Chart
+            history={series}
+            dates={historyDates ?? series.map((_, i) => `Dec ${2 + i}`)}
+            format={usd}
+            target={targetValue}
+            tone={dropped ? "good" : undefined}
+            muted={quiet}
+          />
         </Crossfade>
 
         <Crossfade k={phase}>

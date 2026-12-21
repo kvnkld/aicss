@@ -142,7 +142,7 @@
 
 .route {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -363,7 +363,7 @@
 }
 
 .arc[data-muted] .arcTo {
-  fill: var(--ac-faint);
+  fill: var(--ac-card);
 }
 
 .arc[data-muted] .arcPlane {

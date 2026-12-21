@@ -39,11 +39,11 @@ export const BRANDS = {
     color: "#ffc53d",
     ink: "#1a1a1a",
     glyph: (
-      <>
+      <g transform="translate(0.75 -1.05)">
         <path d="M2.8 4.2h2.1c.5 0 .9.3 1 .8l.4 1.8h13.4c.7 0 1.2.7 1 1.3l-1.6 5.6c-.2.6-.7 1-1.3 1H8.2l.3 1.4h9.8a1 1 0 1 1 0 2H7.7a1 1 0 0 1-1-.8L4.1 6.2h-1.3a1 1 0 0 1 0-2Z" />
         <circle cx="9" cy="20.3" r="1.6" />
         <circle cx="17.2" cy="20.3" r="1.6" />
-      </>
+      </g>
     ),
   },
   /** Cloud storage subscription. A cloud. */

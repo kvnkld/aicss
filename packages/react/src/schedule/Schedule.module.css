@@ -33,7 +33,7 @@
 }
 
 .day {
-  padding: 1px 0 3px;
+  padding: 3px 0 1px;
   font-size: 19px;
   font-weight: 600;
   line-height: 24px;
@@ -218,7 +218,7 @@
 /* The inline Turn on button fits the row, so every row is the same height. */
 .inline .compact {
   height: 24px;
-  margin-right: -4px;
+  margin-right: 0;
   padding: 0 10px;
 }
 
@@ -276,9 +276,12 @@
   color: var(--ac-muted);
 }
 
+/* On the title line: an 18px row, the pill or switch centered on it. */
 .headEnd {
   flex: none;
-  padding-top: 1px;
+  height: 18px;
+  align-content: center;
+  align-items: center;
 }
 
 .bad {

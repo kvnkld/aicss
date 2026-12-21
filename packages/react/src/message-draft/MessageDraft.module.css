@@ -224,6 +224,10 @@
 }
 
 .bubble {
+  transition:
+    background 280ms var(--ac-ease),
+    color 280ms var(--ac-ease),
+    box-shadow 280ms var(--ac-ease);
   max-width: 85%;
   padding: 7px 11px;
   border-radius: 16px;
@@ -303,4 +307,10 @@
   font-size: 12px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
+}
+
+.receiptText {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

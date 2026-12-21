@@ -302,7 +302,7 @@ const APPROACH: [number, number][] = [
   [214, 96],
   [118, 96],
   [46, 96],
-  [46, 118],
+  [46, 106],
 ];
 
 function Ride({
@@ -351,7 +351,7 @@ function Ride({
     "no-drivers": <Pill tone="warn">No drivers</Pill>,
     arriving: <Pill>{arrivesIn} min away</Pill>,
     arrived: <Pill tone="good">At pickup</Pill>,
-    "on-trip": <Pill>Drop-off {dropoffAt}</Pill>,
+    "on-trip": <Pill>Arrives {dropoffAt}</Pill>,
     completed: (
       <Pill tone="good" icon={<Icon.check size={11} />}>
         Arrived
@@ -431,7 +431,7 @@ function Ride({
   const mapKey = phase === "searching" || phase === "no-drivers" ? "s" : phase === "arriving" || phase === "arrived" ? "a" : "t";
 
   const right: Partial<Record<RideStatus, [string, string]>> = {
-    review: ["Pickup in about 5 min", ""],
+    review: ["in 5 min", ""],
     arriving: [`in ${arrivesIn} min`, ""],
     "on-trip": ["", dropoffAt],
     completed: ["", fare],
@@ -449,8 +449,10 @@ function Ride({
     >
       <AutoHeight>
         <Header brand={service} source={`${service.name} ${tier}`} meta={meta[phase]} metaKey={phase} />
-        <div key={mapKey}>{map}</div>
-        <Title>{title[phase]}</Title>
+        <Crossfade k={mapKey}>{map}</Crossfade>
+        <Crossfade k={phase}>
+          <Title>{title[phase]}</Title>
+        </Crossfade>
 
         {showDriver && (
           <div className={t.driver}>
@@ -501,7 +503,7 @@ function Ride({
                     Request ride
                   </Button>
                 </Actions>
-                <Fine>Nothing is booked until you confirm. The final fare depends on traffic.</Fine>
+                <Fine>Nothing is booked until you confirm.</Fine>
               </Stack>
             )}
             {phase === "searching" && (
@@ -615,10 +617,10 @@ function FlightArc({ progress, muted, label, fromCode, toCode }: { progress: num
         <circle cx={p0.x} cy={p0.y} r="3.5" className={t.arcFrom} />
         <circle cx={p2.x} cy={p2.y} r="3.5" className={t.arcTo} />
         {/* Codes sit on the outer side of each end, clear of the plane at take-off. */}
-        <text x={p0.x + 15} y={p0.y + 3.5} className={t.arcLabel} textAnchor="start">
+        <text x={p0.x + 18} y={p0.y + 3.5} className={t.arcLabel} textAnchor="start">
           {fromCode}
         </text>
-        <text x={p2.x - 10} y={p2.y + 3.5} className={t.arcLabel} textAnchor="end">
+        <text x={p2.x - 18} y={p2.y + 3.5} className={t.arcLabel} textAnchor="end">
           {toCode}
         </text>
       </svg>

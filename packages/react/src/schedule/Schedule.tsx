@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Actions,
   AutoHeight,
@@ -139,7 +139,7 @@ function DayStrip({ slot, others, clash }: { slot: Slot; others: Slot[]; clash?:
     <div className={k.strip} aria-hidden>
       {hours.map((h, i) => (
         <span key={h}>
-          {i > 0 && <span className={k.hour} style={{ left: x(h) }} />}
+          {i > 0 && i < hours.length - 1 && <span className={k.hour} style={{ left: x(h) }} />}
           {i < hours.length - 1 && (
             <span className={k.hourLabel} style={{ left: x(h) }}>
               {clock(h)}
@@ -205,8 +205,11 @@ function Event({
   const cancelled = phase === "cancelled";
   const open = phase === "proposed" || phase === "adding" || phase === "failed";
 
+  const [from, setFrom] = useState<EventStatus>("proposed");
+  const view: EventStatus = phase === "adding" ? from : phase;
   const add = async () => {
     if (!onAdd) return warnNoHandler("ScheduleCard event", "onAdd");
+    setFrom(phase === "failed" ? "failed" : "proposed");
     setPhase("adding");
     try {
       const [result] = await Promise.all([onAdd(), wait(500)]);
@@ -288,9 +291,9 @@ function Event({
         </div>
 
         {/* The outcome region crossfades as a whole when the state changes. */}
-        <Crossfade k={phase === "adding" ? "proposed" : phase}>
+        <Crossfade k={view}>
           <Stack gap={12}>
-            {phase === "failed" && (
+            {view === "failed" && (
               <Notice tone="bad">
                 <b>Could not add it to {calendarName}.</b> {note ?? `${calendar.name} did not respond. Nothing was changed.`}
               </Notice>
@@ -301,7 +304,7 @@ function Event({
                   Not now
                 </Button>
                 <Button kind="primary" loading={phase === "adding"} onClick={add}>
-                  {phase === "failed" ? "Try again" : "Add to calendar"}
+                  {view === "failed" ? "Try again" : "Add to calendar"}
                 </Button>
               </Actions>
             )}
@@ -355,7 +358,7 @@ function Routine({
   title = "Check the Aero headphones price",
   schedule = "Every day at 09:00",
   scheduleShort = "Daily 09:00",
-  description = "Tells you when the price drops below your target",
+  description = "Tells you when the price drops",
   nextRun = "Tomorrow, 09:00",
   lastRun = "Today, 09:00",
   lastResult = "no change",

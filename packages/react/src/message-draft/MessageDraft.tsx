@@ -110,9 +110,11 @@ function useDraft(props: Pick<Base, "status" | "onStatusChange" | "onSend" | "on
     setOwnTitle(value);
   };
 
+  const [from, setFrom] = useState<MessageDraftStatus>("draft");
   const send = async () => {
     if (!props.onSend) return warnNoHandler(card, "onSend");
     setEditing(false);
+    setFrom(phase === "scheduled" || phase === "failed" ? phase : "draft");
     setPhase("sending");
     try {
       const [result] = await Promise.all([props.onSend({ subject: title || undefined, body: text }), new Promise((r) => window.setTimeout(r, 500))]);
@@ -138,7 +140,9 @@ function useDraft(props: Pick<Base, "status" | "onStatusChange" | "onSend" | "on
     }
   };
 
-  return { phase, editing, toggleEdit, text, setText, title, setTitle, send, cancelSchedule };
+  /** What the card shows: while sending, the layout it was sent from. */
+  const view: MessageDraftStatus = phase === "sending" ? from : phase;
+  return { phase, view, editing, toggleEdit, text, setText, title, setTitle, send, cancelSchedule };
 }
 
 function statusPill(phase: MessageDraftStatus, scheduledFor: string): ReactNode {
@@ -319,9 +323,9 @@ function Email({
         )}
 
         {/* The outcome region crossfades as a whole when the state changes. */}
-        <Crossfade k={d.phase === "sending" ? "draft" : d.phase}>
+        <Crossfade k={d.view}>
           <Stack gap={12}>
-            <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={first} />
+            <Outcome phase={d.view} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={first} />
 
             <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel="Open thread" />
           </Stack>
@@ -408,7 +412,9 @@ function Chat({
             </span>
           )}
           <span className={m.receipt} data-tone={d.phase === "failed" ? "bad" : undefined}>
-            {receipt[d.phase]}
+            <Crossfade k={d.phase} align="end">
+              <span className={m.receiptText}>{receipt[d.phase]}</span>
+            </Crossfade>
           </span>
           {d.phase === "replied" && (
             <span className={m.bubble} data-from="them">
@@ -418,9 +424,9 @@ function Chat({
         </div>
 
         {/* The outcome region crossfades as a whole when the state changes. */}
-        <Crossfade k={d.phase === "sending" ? "draft" : d.phase}>
+        <Crossfade k={d.view}>
           <Stack gap={12}>
-            <Outcome phase={d.phase} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={to} chat />
+            <Outcome phase={d.view} sentAt={sentAt} scheduledFor={scheduledFor} error={error} reply={reply} who={to} chat />
 
             <Footer d={d} onDiscard={onDiscard} onOpen={onOpen} openLabel={`Open in ${app.name}`} />
           </Stack>
@@ -501,7 +507,8 @@ function Footer({
   onOpen?: () => void;
   openLabel: string;
 }) {
-  if (d.phase === "draft" || d.phase === "sending") {
+  const sending = d.phase === "sending";
+  if (d.view === "draft") {
     return (
       <Actions>
         <Button kind="quiet" disabled={d.phase === "sending"} onClick={onDiscard}>
@@ -517,21 +524,25 @@ function Footer({
       </Actions>
     );
   }
-  if (d.phase === "failed") {
+  if (d.view === "failed") {
     return (
       <Actions split>
-        <Button onClick={d.toggleEdit}>Edit</Button>
-        <Button kind="primary" icon={<Icon.refresh size={12} />} onClick={d.send}>
+        <Button disabled={sending} onClick={d.toggleEdit}>
+          Edit
+        </Button>
+        <Button kind="primary" icon={<Icon.refresh size={12} />} loading={sending} onClick={d.send}>
           Try again
         </Button>
       </Actions>
     );
   }
-  if (d.phase === "scheduled") {
+  if (d.view === "scheduled") {
     return (
       <Actions split>
-        <Button onClick={d.cancelSchedule}>Cancel send</Button>
-        <Button kind="primary" icon={<Icon.send size={12} />} onClick={d.send}>
+        <Button disabled={sending} onClick={d.cancelSchedule}>
+          Cancel send
+        </Button>
+        <Button kind="primary" icon={<Icon.send size={12} />} loading={sending} onClick={d.send}>
           Send now
         </Button>
       </Actions>

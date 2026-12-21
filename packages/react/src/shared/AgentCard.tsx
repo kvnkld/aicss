@@ -557,7 +557,13 @@ export function Header({
   return (
     <div className={s.header}>
       {brand && <Logo brand={brand} />}
-      <span className={s.source}>{source}</span>
+      {typeof source === "string" ? (
+        <Crossfade k={source} align="start" className={s.sourceBox}>
+          <span className={s.source}>{source}</span>
+        </Crossfade>
+      ) : (
+        <span className={s.source}>{source}</span>
+      )}
       {meta != null &&
         (metaKey !== undefined ? (
           <Crossfade k={metaKey} align="end" className={s.meta}>
@@ -921,7 +927,7 @@ export function Art({ art = "box", tint = "#e9e9ec", size = 40 }: { art?: Produc
       )}
       {art === "charger" && (
         // Nudged down: the prongs on top make the plug look high when centered by its box.
-        <g transform="translate(0 2)">
+        <g transform="translate(0 2.9)">
           <rect x="12" y="10" width="16" height="18" rx="4" fill="#ffffff" fillOpacity="0.95" />
           <rect x="12" y="10" width="16" height="18" rx="4" fill="none" stroke={ink} strokeWidth="0.5" />
           <rect x="16.5" y="6" width="2" height="5" rx="0.6" fill="#9a9a9a" />
@@ -944,11 +950,11 @@ export function Art({ art = "box", tint = "#e9e9ec", size = 40 }: { art?: Produc
         </>
       )}
       {art === "headphones" && (
-        <>
+        <g transform="translate(0 -0.9)">
           <path d="M10 24v-4a10 10 0 0 1 20 0v4" fill="none" stroke="#2b2b2b" strokeWidth="2.5" strokeLinecap="round" />
           <rect x="7.5" y="22" width="6" height="11" rx="2.5" fill="#2b2b2b" />
           <rect x="26.5" y="22" width="6" height="11" rx="2.5" fill="#2b2b2b" />
-        </>
+        </g>
       )}
     </svg>
   );
@@ -1112,7 +1118,7 @@ export const MAP_POINTS = {
   center: [178, 78] as Pt,
   /** A route through the street grid, start to end. */
   route: [
-    [46, 118],
+    [46, 106],
     [46, 96],
     [118, 96],
     [118, 58],
@@ -1374,7 +1380,7 @@ export function CardLogo({ brand = "card" }: { brand?: CardBrand }) {
         </svg>
       )}
       {brand === "mastercard" && (
-        <svg viewBox="0 0 24 15" width="20" height="12.5" aria-hidden>
+        <svg viewBox="0 0 24 15" width="22" height="13.75" aria-hidden>
           <circle cx="7.5" cy="7.5" r="7" fill="#eb001b" />
           <circle cx="16.5" cy="7.5" r="7" fill="#f79e1b" />
           <path d="M12 2.14a7 7 0 0 1 0 10.72 7 7 0 0 1 0-10.72Z" fill="#ff5f00" />

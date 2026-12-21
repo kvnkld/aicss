@@ -164,3 +164,74 @@
 .method > span {
   color: var(--ac-fg);
 }
+
+/* ---------- Chart hover: a rule, a dot on the line and the price ---------- */
+
+.chartWrap {
+  cursor: crosshair;
+}
+
+.chartHover {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  pointer-events: none;
+  animation: chart-in 160ms var(--ac-ease) both;
+}
+
+@keyframes chart-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.chartRule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.25px;
+  width: 0.5px;
+  background: var(--ac-faint);
+}
+
+.chartHoverDot {
+  position: absolute;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ac-progress);
+  box-shadow: 0 0 0 2px var(--ac-card);
+  transform: translate(-50%, -50%);
+  transition: top 160ms var(--ac-ease);
+}
+
+.chartHoverDot[data-tone="good"] {
+  background: var(--ac-good);
+}
+
+.chartTip {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition:
+    top 160ms var(--ac-ease),
+    transform 240ms var(--ac-ease);
+}
+
+.chartTipDate {
+  opacity: 0.64;
+}

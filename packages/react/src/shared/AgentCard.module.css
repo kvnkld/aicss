@@ -210,6 +210,11 @@
   text-overflow: ellipsis;
 }
 
+/* A crossfading meta must not clip the blur of the outgoing pill. */
+.meta[data-align] {
+  overflow: visible;
+}
+
 .strike {
   margin-right: 4px;
   color: var(--ac-faint);
@@ -300,6 +305,7 @@
 
 .sub {
   margin: 0;
+  text-wrap: pretty;
   color: var(--ac-muted);
 }
 
@@ -308,7 +314,7 @@
   color: var(--ac-muted);
   font-size: 12px;
   line-height: 16px;
-  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
 }
 
 .clamp {
@@ -376,8 +382,10 @@
 
 .pill svg {
   flex: none;
-  /* Icons sit with the lowercase letters, which ride lower than the box center. */
-  transform: translateY(0.5px);
+  /* Icons sit with the lowercase letters, which ride lower than the box center.
+     Offset with top, not transform, so a spinner can still rotate. */
+  position: relative;
+  top: 0.5px;
 }
 
 /* ---------- Notice line (outcome of an action) ---------- */
@@ -423,6 +431,7 @@
 .noticeText {
   flex: 1;
   min-width: 0;
+  text-wrap: pretty;
 }
 
 .noticeText b {
@@ -459,7 +468,8 @@
   gap: 6px;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
+  /* Visible, so a card badge or a copy button is never cut; long text still ellipsizes in its span. */
+  overflow: visible;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -471,13 +481,18 @@
   text-overflow: ellipsis;
 }
 
+/*
+ * The line sits optically in the middle: 10px from the row above (its
+ * descenders) and 10px to the cap height of the larger total below.
+ */
 .row[data-total] {
-  padding-top: 8px;
+  margin-top: 3px;
+  padding-top: 4px;
   box-shadow: inset 0 0.5px 0 var(--ac-line);
 }
 
 .row[data-total] {
-  align-items: center;
+  align-items: baseline;
 }
 
 .row[data-total] dt,
@@ -1166,6 +1181,11 @@
     0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
+.vehicle svg {
+  position: relative;
+  top: -0.5px;
+}
+
 .vehicle {
   display: grid;
   place-items: center;
@@ -1181,8 +1201,8 @@
 
 .radar {
   position: absolute;
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ac-map-route) 10%, transparent);
   animation: ac-radar 2.4s var(--ac-ease) infinite;
@@ -1252,7 +1272,12 @@
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }
 
+.avatar {
+  padding-top: 1px;
+}
+
 .avatar[data-size="sm"] {
+  padding-top: 0.5px;
   width: 20px;
   height: 20px;
   font-size: 9px;
@@ -1543,12 +1568,28 @@
 /* ---------- Crossfade ---------- */
 
 .xfade {
+  position: relative;
   display: grid;
   min-width: 0;
 }
 
 .xfade[data-align="end"] {
   justify-items: end;
+}
+
+.xfade[data-align="end"] > .xfadeItem[data-out] {
+  left: auto;
+  right: 0;
+  width: auto;
+}
+
+.xfade[data-align="start"] > .xfadeItem[data-out] {
+  width: auto;
+}
+
+.sourceBox {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .xfade[data-align="start"] {
@@ -1566,6 +1607,11 @@
 }
 
 .xfadeItem[data-out] {
+  /* Out of the flow: the box takes the new height at once and AutoHeight eases to it. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
   pointer-events: none;
   animation: ac-xout 200ms var(--ac-ease) both;
 }
