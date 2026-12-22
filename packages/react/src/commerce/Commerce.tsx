@@ -1,18 +1,19 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
   Actions,
+  Art,
   AutoHeight,
   Button,
   Card,
   CopyButton,
   Crossfade,
-  Enter,
   Fine,
   Header,
   Icon,
   Item,
+  Layers,
   MAP_POINTS,
   MapFrame,
   MapView,
@@ -20,7 +21,10 @@ import {
   Notice,
   PayMethod,
   Pill,
+  Rating,
+  Reveal,
   Rows,
+  Skeleton,
   Spinner,
   Stack,
   Sub,
@@ -38,14 +42,18 @@ import {
   type TrackStep,
 } from "../shared/AgentCard";
 import { BRANDS } from "../shared/brands";
+import { TextSwap } from "../shared/TextSwap";
 import c from "./Commerce.module.css";
 
 /* ------------------------------------------------------------------------ */
 /* Types                                                                     */
 /* ------------------------------------------------------------------------ */
 
-export const COMMERCE_VARIANTS = ["checkout", "order", "receipt", "price-watch"] as const;
+export const COMMERCE_VARIANTS = ["picks", "checkout", "order", "receipt", "price-watch"] as const;
 export type CommerceVariant = (typeof COMMERCE_VARIANTS)[number];
+
+export const PICKS_STATUSES = ["searching", "ready", "comparing", "chosen", "sold-out", "empty", "stopped"] as const;
+export type PicksStatus = (typeof PICKS_STATUSES)[number];
 
 export const CHECKOUT_STATUSES = ["review", "price-changed", "paying", "verify", "paid", "declined", "failed", "expired"] as const;
 export type CheckoutStatus = (typeof CHECKOUT_STATUSES)[number];
@@ -66,10 +74,11 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const RECEIPT_STATUSES = ["paid", "refund-pending", "refunded", "cancelled"] as const;
 export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
-export const PRICE_WATCH_STATUSES = ["watching", "dropped", "out-of-stock", "stopped"] as const;
+export const PRICE_WATCH_STATUSES = ["watching", "dropped", "review", "paying", "paid", "failed", "out-of-stock", "stopped"] as const;
 export type PriceWatchStatus = (typeof PRICE_WATCH_STATUSES)[number];
 
 export const COMMERCE_STATUSES = {
+  picks: PICKS_STATUSES,
   checkout: CHECKOUT_STATUSES,
   order: ORDER_STATUSES,
   receipt: RECEIPT_STATUSES,
@@ -84,6 +93,56 @@ type Base<S> = {
   /** Replaces the explanation in the notice of the current status. */
   note?: ReactNode;
   className?: string;
+};
+
+/** One product the agent suggests. */
+export type ProductPick = LineItem & {
+  /** Keeps the selection on the product when the list changes. The name is used without one. */
+  id?: string;
+  /** The price as a number, so the comparison can mark the lowest one. */
+  amount?: number;
+  /** Why it made the list, in two or three words: "Best match", "Lightest". */
+  tag?: string;
+  /** One sentence for this person, shown while the pick is selected. */
+  reason?: string;
+  /** 0 to 5. Left out, no rating is shown. */
+  rating?: number;
+  soldOut?: boolean;
+};
+
+/** One line of the comparison: a value per pick, in the same order. */
+export type CompareRow = {
+  label: string;
+  values: string[];
+  /** Index of the pick that wins this line, or several on a tie. */
+  best?: number | number[];
+};
+
+export type PicksProps = Omit<Base<PicksStatus>, "merchant"> & {
+  variant: "picks";
+  /** What was asked for: "Headphones for long flights". */
+  title?: string;
+  /** The conditions the agent worked with: "Noise cancelling, under $300". */
+  brief?: string;
+  /** Best match first. Two or three work best. May be empty while searching. */
+  picks?: ProductPick[];
+  /** Index of the selected pick. The card also moves it on its own. */
+  selected?: number;
+  onSelect?: (index: number, pick: ProductPick) => void;
+  /** Lines of the comparison; the price is always the first one. Without them there is no Compare button. */
+  compare?: CompareRow[];
+  /** "24 offers checked" */
+  checked?: string;
+  /** What the agent is doing while it searches. */
+  progress?: string;
+  /** The pick was accepted. Leads into a checkout, nothing is bought here. Return false (or throw) to stay. */
+  onChoose?: (index: number, pick: ProductPick) => void | boolean | Promise<void | boolean>;
+  /** The person went back to the picks after choosing: cancel a checkout you opened for it. */
+  onChangePick?: () => void;
+  /** Searches again after nothing was found or the search was stopped. Drive `status` from here on. */
+  onMore?: () => void;
+  /** Stops a running search. */
+  onStop?: () => void;
 };
 
 export type CheckoutProps = Base<CheckoutStatus> & {
@@ -164,6 +223,8 @@ export type ReceiptProps = Base<ReceiptStatus> & {
   /** Subscription receipts: the last day of access after cancelling. */
   accessUntil?: string;
   onDownload?: () => void;
+  /** Subscription receipts: cancels the plan. Return false (or throw) to keep it. */
+  onCancel?: () => void | boolean | Promise<void | boolean>;
 };
 
 export type PriceWatchProps = Base<PriceWatchStatus> & {
@@ -184,14 +245,19 @@ export type PriceWatchProps = Base<PriceWatchStatus> & {
   checkedAt?: string;
   /** "Every 6 hours" */
   frequency?: string;
-  /** Leads into a checkout, nothing is bought here. */
+  /** Leads into a checkout of your own. With `onPay` the card turns into the checkout itself. */
   onBuy?: () => void;
+  /** "Review and buy" opens the checkout in this card; this runs when Pay is pressed. Return false or throw to land on "failed". */
+  onPay?: () => void | boolean | Promise<void | boolean>;
+  onDecline?: () => void;
+  /** The checkout this card turns into. */
+  checkout?: Pick<CheckoutProps, "subtotal" | "shipping" | "tax" | "taxLabel" | "total" | "shipTo" | "payWith" | "cardBrand" | "expiresIn" | "paidAt" | "orderId">;
   onKeepWatching?: () => void;
   onStop?: () => void;
   onResume?: () => void;
 };
 
-export type CommerceCardProps = CheckoutProps | OrderProps | ReceiptProps | PriceWatchProps;
+export type CommerceCardProps = PicksProps | CheckoutProps | OrderProps | ReceiptProps | PriceWatchProps;
 
 /* ------------------------------------------------------------------------ */
 /* Demo data                                                                 */
@@ -220,9 +286,443 @@ const HEADPHONES: LineItem = {
   tint: "#e7e3f3",
 };
 
+const PICKS: ProductPick[] = [
+  {
+    name: "Aero ANC",
+    price: "$279.00",
+    amount: 279,
+    rating: 4.7,
+    art: "headphones",
+    tag: "Best match",
+    reason: "Blocks the most engine noise and lasts a return flight on one charge.",
+  },
+  {
+    name: "Halo Buds",
+    price: "$189.00",
+    amount: 189,
+    rating: 4.5,
+    art: "earbuds",
+    tag: "Smallest",
+    reason: "Fits a jacket pocket, but you charge it once on a long flight.",
+  },
+  {
+    name: "Drift Lite",
+    price: "$149.00",
+    amount: 149,
+    rating: 4.3,
+    art: "on-ear",
+    tag: "Best price",
+    reason: "Light and cheap. Voices nearby still come through.",
+  },
+];
+
+const PICKS_COMPARE: CompareRow[] = [
+  { label: "Battery", values: ["40 h", "8 h", "32 h"], best: 0 },
+  { label: "Weight", values: ["254 g", "46 g", "168 g"], best: 1 },
+  { label: "Noise", values: ["−38 dB", "−32 dB", "−18 dB"], best: 0 },
+];
+
 const WATCH_HISTORY = [399, 399, 389, 399, 379, 379, 369, 389, 359, 359, 354, 349, 349, 345, 339, 329];
 
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/* ------------------------------------------------------------------------ */
+/* Picks: what the agent found, side by side, before anything is bought      */
+/* ------------------------------------------------------------------------ */
+
+function PickImage({ item }: { item: ProductPick }) {
+  return item.image ? (
+    <img src={item.image} alt="" className={c.pickPhoto} data-opaque={item.opaque ? "" : undefined} />
+  ) : (
+    <Art art={item.art} tint="transparent" size={72} />
+  );
+}
+
+const pickKey = (item?: ProductPick) => item && (item.id ?? item.name);
+
+/** The lowest price, marked only when every pick says its amount as a number: price texts differ per country. */
+function cheapest(items: ProductPick[]) {
+  const open = items.filter((item) => !item.soldOut);
+  if (open.length < 2 || open.some((item) => item.amount === undefined)) return [];
+  const low = Math.min(...open.map((item) => item.amount as number));
+  return items.flatMap((item, i) => (!item.soldOut && item.amount === low ? [i] : []));
+}
+
+function Picks({
+  status = "ready",
+  title,
+  brief,
+  picks,
+  selected = 0,
+  compare,
+  checked,
+  progress = "Reading reviews and comparing prices.",
+  note,
+  onSelect,
+  onChoose,
+  onChangePick,
+  onMore,
+  onStop,
+  onStatusChange,
+  className,
+}: Omit<PicksProps, "variant">) {
+  const demo = picks === undefined;
+  const list = picks ?? PICKS;
+  const [step, setPhase] = useSynced<PicksStatus>(status, onStatusChange);
+  // Selection and sell-outs follow the product, not its place: results can arrive late or in a new order.
+  const [wanted, setWanted] = useState(() => pickKey(list[selected]));
+  const [lost, setLost] = useState(() => (status === "sold-out" ? pickKey(list[selected]) : undefined));
+  const [seen, setSeen] = useState({ status, selected });
+  const [choosing, setChoosing] = useState(false);
+  const footer = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  const latest = useRef(status);
+
+  if (seen.status !== status || seen.selected !== selected) {
+    setSeen({ status, selected });
+    if (seen.selected !== selected) setWanted(pickKey(list[selected]));
+    // The pick that was selected when the news came in is the one that went. Coming back from the comparison is no news.
+    if (seen.status !== status && status === "sold-out" && seen.status !== "comparing") setLost(wanted ?? pickKey(list[0]));
+    if (status === "searching") setLost(undefined);
+  }
+
+  const flagged = list.some((item) => item.soldOut);
+  const items = list.map((item) => (!flagged && lost !== undefined && pickKey(item) === lost ? { ...item, soldOut: true } : item));
+  const gone = items.find((item) => item.soldOut);
+  const free = (i: number) => (items[i] && !items[i].soldOut ? i : -1);
+  const kept = free(items.findIndex((item) => pickKey(item) === wanted));
+  const first = items.findIndex((item) => !item.soldOut);
+  /** Index of the selected pick, -1 when there is nothing left to select. */
+  const current = kept >= 0 ? kept : free(selected) >= 0 ? selected : first;
+  const pick = items[current] as ProductPick | undefined;
+
+  // Without picks there is nothing to choose from, whatever the status says.
+  const phase: PicksStatus = !items.length && step !== "searching" && step !== "stopped" ? "empty" : step;
+  const searching = phase === "searching";
+  const comparing = phase === "comparing";
+  const chosen = phase === "chosen";
+  const none = phase === "empty" || phase === "stopped";
+  const view = none ? "none" : comparing ? "compare" : "gallery";
+  // The comparison is a look at the same picks: it keeps their pill.
+  const base: PicksStatus = comparing ? (gone ? "sold-out" : "ready") : phase;
+  // Placeholders while the first results are still on their way.
+  const tiles: ProductPick[] = items.length ? items : [0, 1, 2].map((i) => ({ id: `wait-${i}`, name: "" }));
+  const rows = compare ?? (demo ? PICKS_COMPARE : []);
+  const comparable = items.length > 1 && rows.length > 0;
+  const lines: CompareRow[] = [
+    { label: "Price", values: items.map((item) => (item.soldOut ? "Sold out" : (item.price ?? ""))), best: cheapest(items) },
+    ...rows,
+  ];
+  const heading = title ?? (demo ? "Headphones for long flights" : "What I found");
+  const terms = brief ?? (demo ? "Noise cancelling, under $300" : undefined);
+  const count = checked ?? (demo ? "24 offers checked" : undefined);
+
+  useEffect(() => {
+    latest.current = status;
+  }, [status]);
+
+  // A button that replaced the one just pressed takes over the focus.
+  useEffect(() => {
+    if (!refocus.current || choosing) return;
+    refocus.current = false;
+    const raf = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected && !active.closest("[data-out]")) return;
+      const buttons = Array.from(footer.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+      buttons.filter((el) => !el.closest("[data-out]")).at(-1)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [phase, choosing]);
+
+  const go = (next: PicksStatus) => {
+    refocus.current = true;
+    setPhase(next);
+  };
+
+  const select = (i: number) => {
+    if (i === current || items[i].soldOut) return;
+    setWanted(pickKey(items[i]));
+    onSelect?.(i, items[i]);
+  };
+
+  const choose = async () => {
+    if (!pick) return;
+    if (!onChoose) return warnNoHandler("CommerceCard picks", "onChoose");
+    const before = latest.current;
+    refocus.current = true;
+    setWanted(pickKey(pick));
+    setChoosing(true);
+    try {
+      const [result] = await Promise.all([onChoose(current, pick), new Promise((r) => window.setTimeout(r, 600))]);
+      // News from outside in the meantime (it sold out) wins over the choice.
+      if (result !== false && latest.current === before) go("chosen");
+    } catch {
+      // Stays on the picks, so the person can try again.
+    } finally {
+      setChoosing(false);
+    }
+  };
+
+  const more = () => {
+    if (!onMore) return warnNoHandler("CommerceCard picks", "onMore");
+    setLost(undefined);
+    // First the status, then the call: results that are already there are not overwritten.
+    go("searching");
+    onMore();
+  };
+
+  const stop = () => {
+    if (!onStop) return warnNoHandler("CommerceCard picks", "onStop");
+    go("stopped");
+    onStop();
+  };
+
+  // One tab stop for the group; the arrows move the selection and skip what is sold out.
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (current < 0) return;
+    let next = current;
+    do next = (next + step + items.length) % items.length;
+    while (items[next].soldOut && next !== current);
+    select(next);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  };
+
+  const radio = (item: ProductPick, i: number) => ({
+    type: "button" as const,
+    role: "radio",
+    "aria-checked": !searching && i === current,
+    tabIndex: i === Math.max(0, current) ? 0 : -1,
+    disabled: searching || !item.name || chosen || choosing || item.soldOut,
+    onClick: () => select(i),
+  });
+
+  const meta: Record<PicksStatus, ReactNode> = {
+    searching: <Pill icon={<Spinner size={11} />}>Searching</Pill>,
+    ready: count,
+    comparing: count,
+    chosen: (
+      <Pill tone="good" icon={<Icon.check size={11} />}>
+        Picked
+      </Pill>
+    ),
+    "sold-out": <Pill tone="warn">Sold out</Pill>,
+    empty: <Pill>No match</Pill>,
+    stopped: <Pill>Stopped</Pill>,
+  };
+
+  const reason = searching ? (
+    (note ?? progress)
+  ) : !pick ? (
+    <>
+      <b data-tone="warn">All of them sold out.</b> {note ?? "I can look for others that fit."}
+    </>
+  ) : chosen ? (
+    <>
+      <b>{pick.name} it is.</b> {note ?? "The checkout comes next. Nothing is charged until you approve it."}
+    </>
+  ) : phase === "sold-out" && gone && current === first ? (
+    <>
+      <b data-tone="warn">{gone.name} just sold out.</b> {note ?? `${pick.name} is the next best match for you.`}
+    </>
+  ) : (
+    <>
+      {pick.tag && <b>{pick.tag}.</b>} {pick.reason}
+    </>
+  );
+
+  const found = `${items.length} ${items.length === 1 ? "pick" : "picks"}`;
+  const announce: Partial<Record<PicksStatus, string>> = {
+    searching: "Searching",
+    ready: `${found} found`,
+    chosen: pick && `${pick.name} picked`,
+    "sold-out": gone && `${gone.name} sold out`,
+    empty: "Nothing found",
+    stopped: "Search stopped",
+  };
+
+  const vars = { "--n": tiles.length } as CSSProperties;
+
+  return (
+    <Card
+      label={heading}
+      busy={searching || choosing}
+      announce={announce[phase]}
+      className={className}
+      data-variant="picks"
+      data-status={phase}
+    >
+      <AutoHeight>
+        <Header icon="search" source={searching ? "Looking for you" : none ? "Product search" : `${found} for you`} meta={meta[base]} metaKey={base} />
+        <Stack gap={0}>
+          <Title>{heading}</Title>
+          {terms && <Sub one>{terms}</Sub>}
+        </Stack>
+
+        <Crossfade k={view}>
+          <>
+          {view === "gallery" && (
+            <div className={c.gallery} data-phase={phase}>
+              <div className={c.pickGrid} style={vars} role="radiogroup" aria-label={heading} onKeyDown={onKeyDown}>
+                {tiles.map((item, i) => (
+                  <button
+                    key={i}
+                    {...radio(item, i)}
+                    className={c.pick}
+                    data-on={!searching && i === current ? "" : undefined}
+                    data-gone={item.soldOut ? "" : undefined}
+                    aria-label={searching ? "Searching" : [item.name, item.soldOut ? "sold out" : item.price, item.rating && `rated ${item.rating} out of 5`].filter(Boolean).join(", ")}
+                    style={{ "--d": `${i * 60}ms` } as CSSProperties}
+                  >
+                    {/* Placeholder and product share one box, so results land without moving anything. */}
+                    <span className={c.pickTile}>
+                      <Skeleton width="100%" height={92} radius={8} />
+                      <span className={c.pickArt}>
+                        <PickImage item={item} />
+                      </span>
+                      <span className={c.pickCheck} aria-hidden>
+                        <Icon.check size={10} />
+                      </span>
+                    </span>
+                    <span className={c.pickText}>
+                      <span className={c.pickWait} aria-hidden>
+                        <Skeleton width="78%" height={9} radius={4} />
+                        <Skeleton width="48%" height={9} radius={4} />
+                      </span>
+                      <span className={c.pickInfo}>
+                        <span className={c.pickName}>{item.name}</span>
+                        <span className={c.pickMeta}>
+                          <span>{item.soldOut ? "Sold out" : item.price}</span>
+                          {item.rating !== undefined && !item.soldOut && <Rating value={item.rating} />}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <Crossfade k={searching || chosen ? phase : `${phase}:${pickKey(pick)}`}>
+                <p className={c.reason}>{reason}</p>
+              </Crossfade>
+            </div>
+          )}
+
+          {view === "compare" && (
+            <div className={c.compare} style={vars}>
+              <div className={c.compareInner}>
+              {items.map((item, i) => (
+                <span key={pickKey(item)} className={c.compareMark} data-on={i === current ? "" : undefined} style={{ "--c": i } as CSSProperties} aria-hidden />
+              ))}
+              <div className={c.compareHead} role="radiogroup" aria-label={heading} onKeyDown={onKeyDown}>
+                <span />
+                {items.map((item, i) => (
+                  <button key={i} {...radio(item, i)} className={c.comparePick} data-gone={item.soldOut ? "" : undefined}>
+                    <span className={c.compareArt}>
+                      <PickImage item={item} />
+                    </span>
+                    <span className={c.compareName}>{item.name}</span>
+                  </button>
+                ))}
+              </div>
+              <table className={c.compareTable}>
+                <colgroup>
+                  <col className={c.compareLabel} />
+                  {items.map((_, i) => (
+                    <col key={i} />
+                  ))}
+                </colgroup>
+                <thead className={c.sr}>
+                  <tr>
+                    <th scope="col">Detail</th>
+                    {items.map((item, i) => (
+                      <th key={i} scope="col">
+                        {item.name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line) => (
+                    <tr key={line.label}>
+                      <th scope="row">{line.label}</th>
+                      {items.map((item, i) => (
+                        <td key={i} data-best={!item.soldOut && [line.best ?? []].flat().includes(i) ? "" : undefined}>
+                          {line.values[i] ?? ""}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            </div>
+          )}
+
+          {phase === "empty" && (
+            <Notice icon={<Icon.search size={14} />}>
+              <b>Nothing fits yet.</b> {note ?? "I can look at more stores or loosen one of your conditions."}
+            </Notice>
+          )}
+          {phase === "stopped" && (
+            <Notice icon={<Icon.pause size={14} />}>
+              <b>You stopped the search.</b> {note ?? "Nothing was bought."}
+            </Notice>
+          )}
+          </>
+        </Crossfade>
+
+        <div ref={footer}>
+          <Crossfade k={searching ? "searching" : none ? "none" : chosen ? "chosen" : "open"}>
+            <>
+            {searching && (
+              <Button block onClick={stop}>
+                Stop searching
+              </Button>
+            )}
+            {none && (
+              <Button block icon={<Icon.refresh size={13} />} onClick={more}>
+                {phase === "empty" ? "Search wider" : "Search again"}
+              </Button>
+            )}
+            {chosen && (
+              <Button
+                block
+                onClick={() => {
+                  go(gone ? "sold-out" : "ready");
+                  onChangePick?.();
+                }}
+              >
+                Change pick
+              </Button>
+            )}
+            {!searching && !none && !chosen && (
+              <Actions split={comparable}>
+                {comparable && (
+                  <Button disabled={choosing} onClick={() => setPhase(comparing ? (gone ? "sold-out" : "ready") : "comparing")}>
+                    <TextSwap value={comparing ? "back" : "compare"} align="center">
+                      {comparing ? "Back to picks" : "Compare"}
+                    </TextSwap>
+                  </Button>
+                )}
+                {pick ? (
+                  <Button kind="primary" block={!comparable} loading={choosing} onClick={choose}>
+                    Review and buy
+                  </Button>
+                ) : (
+                  <Button kind="primary" block={!comparable} onClick={more}>
+                    Search again
+                  </Button>
+                )}
+              </Actions>
+            )}
+            </>
+          </Crossfade>
+        </div>
+      </AutoHeight>
+    </Card>
+  );
+}
 
 /* ------------------------------------------------------------------------ */
 /* Checkout: approve a payment the agent wants to make                       */
@@ -529,8 +1029,7 @@ function Order({
           </div>
         </Stack>
 
-        {status === "out-for-delivery" && (
-          <Enter>
+        <Reveal show={status === "out-for-delivery"} gap={14}>
             {renderMap ? (
               <MapFrame label={`Courier is ${stopsAway}`} aspect={MAP_ASPECT.short} chip={stopsAway}>
                 {renderMap({
@@ -557,13 +1056,12 @@ function Order({
                 chip={stopsAway}
               />
             )}
-          </Enter>
-        )}
+        </Reveal>
 
         <Track steps={steps} current={ORDER_STEP[status]} tone={tone} label={returnFlow ? "Return progress" : "Delivery progress"} />
 
-        {/* The outcome region crossfades as a whole when the state changes. */}
-        <Crossfade k={status}>
+        {/* The outcome region crossfades as a whole, but only when it says something else: on the way it stays put. */}
+        <Crossfade k={["delayed", "issue", "cancelled", "refunded"].includes(status) ? status : shipped ? "moving" : "placed"}>
           <Stack gap={12}>
             {status === "delayed" && (
               <Notice tone="warn">
@@ -645,9 +1143,13 @@ function Receipt({
   accessUntil = "Jan 14",
   note,
   onDownload,
+  onCancel,
+  onStatusChange,
   className,
 }: Omit<ReceiptProps, "variant">) {
-  const subscription = (kind ?? (status === "cancelled" ? "subscription" : "order")) === "subscription";
+  const [phase, setPhase] = useSynced<ReceiptStatus>(status, onStatusChange);
+  const [cancelling, setCancelling] = useState(false);
+  const subscription = (kind ?? (phase === "cancelled" ? "subscription" : "order")) === "subscription";
   const brand = merchant ?? (subscription ? BRANDS.cloudnest : BRANDS.voltra);
   const lines = items ?? (subscription ? [] : [KEYBOARD, CHARGER]);
   const sum = total ?? (subscription ? "$9.99" : "$164.00");
@@ -655,7 +1157,18 @@ function Receipt({
   // Demo: the subscription is billed to a Mastercard, orders to a Visa.
   const method = payWith ?? (subscription ? "Mastercard ending 8210" : "Visa ending 4242");
   const network = cardBrand ?? (subscription ? "mastercard" : "visa");
-  const refund = status === "refund-pending" || status === "refunded";
+  const refund = phase === "refund-pending" || phase === "refunded";
+
+  const cancel = async () => {
+    if (!onCancel) return warnNoHandler("CommerceCard receipt", "onCancel");
+    setCancelling(true);
+    try {
+      const [result] = await Promise.all([onCancel(), new Promise((r) => window.setTimeout(r, 600))]);
+      if (result !== false) setPhase("cancelled");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const pill: Record<ReceiptStatus, ReactNode> = {
     paid: (
@@ -673,26 +1186,37 @@ function Receipt({
   };
 
   const line: Record<ReceiptStatus, string> = {
-    paid: subscription ? "Renews monthly with" : "Paid with",
+    // The same words before and after cancelling, so nothing on this line moves.
+    paid: subscription ? "Billed to" : "Paid with",
     "refund-pending": "Refund to",
     refunded: "Refunded to",
     cancelled: "Billed to",
   };
 
   return (
-    <Card label={`Receipt from ${brand.name}`} className={className} data-variant="receipt" data-status={status}>
+    <Card label={`Receipt from ${brand.name}`} announce={phase === "cancelled" ? "Plan cancelled" : undefined} className={className} data-variant="receipt" data-status={phase}>
       <AutoHeight>
         <Header brand={brand} source={brand.name} meta={date} />
         <div className={c.amountRow}>
           <Stack gap={0}>
-            <p className={c.amount} data-muted={status === "cancelled" || status === "refund-pending" ? "" : undefined}>
-              {shown}
+            <p className={c.amount} data-muted={phase === "refund-pending" ? "" : undefined}>
+              {subscription ? (
+                // A cancelled plan is crossed out: the line draws itself from left to right.
+                <span className={c.plan} data-off={phase === "cancelled" ? "" : undefined}>
+                  {phase === "cancelled" && <span className={c.sr}>No longer billed: </span>}
+                  {shown}
+                </span>
+              ) : (
+                shown
+              )}
             </p>
             <span className={c.method}>
-              {line[status]} <PayMethod brand={network} label={method} />
+              <TextSwap value={line[phase]} /> <PayMethod brand={network} label={method} />
             </span>
           </Stack>
-          {pill[status]}
+          <Crossfade k={phase} align="end">
+            {pill[phase]}
+          </Crossfade>
         </div>
 
         {lines.length > 0 && (
@@ -712,15 +1236,31 @@ function Receipt({
           </>
         )}
 
-        {status === "refund-pending" && (
+        {phase === "refund-pending" && (
           <Notice>
             <b>Approved by {brand.name}.</b> {note ?? "Banks usually take 3 to 5 business days to show it."}
           </Notice>
         )}
-        {status === "cancelled" && (
-          <Notice tone="good">
-            <b>Cancelled. You keep access until {accessUntil}.</b> {note ?? "Nothing else is charged after that."}
-          </Notice>
+        {subscription && (phase === "paid" || phase === "cancelled") ? (
+          // As tall as the button it replaces: cancelling changes the card in place, without resizing it.
+          <Crossfade k={phase} className={c.planEnd}>
+            {phase === "cancelled" ? (
+              <Notice tone="good">
+                <b>You keep access until {accessUntil}.</b>
+                {note && <> {note}</>}
+              </Notice>
+            ) : (
+              <Button block loading={cancelling} onClick={cancel}>
+                Cancel plan
+              </Button>
+            )}
+          </Crossfade>
+        ) : (
+          phase === "cancelled" && (
+            <Notice tone="good">
+              <b>Cancelled. You keep access until {accessUntil}.</b> {note ?? "Nothing else is charged after that."}
+            </Notice>
+          )
         )}
 
         <div className={c.amountRow}>
@@ -783,13 +1323,15 @@ function Chart({
   const hoverX = hover === null ? 0 : hover;
   // Beside the dot, at its height: right of it in the first half, left of it in the second.
   const dotY = idx >= 0 ? y(history[idx]) : 0;
-  const tipTop = dotY - 11;
+  const tipTop = dotY - 9;
   // Switches side late, so a pass over most of the chart keeps the tip on one side.
   const tipSide = hoverX < 0.62 ? "translateX(12px)" : "translateX(calc(-100% - 12px))";
   const track = (event: React.PointerEvent) => {
     const r = box.current?.getBoundingClientRect();
     if (!r || r.width === 0) return;
-    setHover(Math.min(1, Math.max(0, (event.clientX - r.left) / r.width)));
+    // The line ends 6px before the box does (room for the end dot): measure on the same width it is drawn on.
+    const width = r.width * (1 - 6 / (box.current?.offsetWidth || W));
+    setHover(Math.min(1, Math.max(0, (event.clientX - r.left) / width)));
   };
 
   return (
@@ -836,7 +1378,10 @@ function PriceWatch({
   checkedAt = "10:40",
   frequency = "every 6 hours",
   note,
+  checkout = {},
   onBuy,
+  onPay,
+  onDecline,
   onKeepWatching,
   onStop,
   onResume,
@@ -844,10 +1389,27 @@ function PriceWatch({
   className,
 }: Omit<PriceWatchProps, "variant">) {
   const [phase, setPhase] = useSynced<PriceWatchStatus>(status, onStatusChange);
-  const series = history ?? (phase === "dropped" ? WATCH_HISTORY : WATCH_HISTORY.slice(0, 13));
+  const deciding = phase === "review" || phase === "paying" || phase === "failed";
+  const buying = deciding || phase === "paid";
+  // One card from the dropped price to the receipt: it never changes its size on the way.
+  const inPlace = buying || (phase === "dropped" && !!onPay);
+  const series = history ?? (phase === "dropped" || buying ? WATCH_HISTORY : WATCH_HISTORY.slice(0, 13));
   const latest = series[series.length - 1];
   const now = price ?? (latest !== undefined ? usd(latest) : "");
-  const dropped = phase === "dropped";
+  const dropped = phase === "dropped" || buying;
+  const total = checkout.total ?? now;
+  const payWith = checkout.payWith ?? "Visa ending 4242";
+
+  const pay = async () => {
+    if (!onPay) return warnNoHandler("CommerceCard price-watch", "onPay");
+    setPhase("paying");
+    try {
+      const [result] = await Promise.all([onPay(), new Promise((r) => window.setTimeout(r, 600))]);
+      setPhase(result === false ? "failed" : "paid");
+    } catch {
+      setPhase("failed");
+    }
+  };
   const quiet = phase === "stopped" || phase === "out-of-stock";
 
   const meta: Record<PriceWatchStatus, ReactNode> = {
@@ -857,22 +1419,19 @@ function PriceWatch({
         {change}
       </Pill>
     ),
+    review: <Pill>Needs approval</Pill>,
+    paying: <Pill icon={<Spinner size={11} />}>Paying</Pill>,
+    paid: (
+      <Pill tone="good" icon={<Icon.check size={11} />}>
+        Paid
+      </Pill>
+    ),
+    failed: <Pill tone="bad">Payment failed</Pill>,
     "out-of-stock": <Pill tone="warn">Out of stock</Pill>,
     stopped: <Pill>Stopped</Pill>,
   };
 
-  return (
-    <Card
-      label={`Price watch for ${item.name}`}
-      announce={dropped ? `Price dropped to ${now}` : undefined}
-      className={className}
-      data-variant="price-watch"
-      data-status={phase}
-    >
-      <AutoHeight>
-        <Header brand={merchant} source={`Price watch at ${merchant.name}`} meta={meta[phase]} metaKey={phase} />
-        <Item item={item} price={false} />
-        <Crossfade k={dropped ? "dropped" : "base"}>
+  const amount = (
           <div>
           <p className={c.amount} data-tone={dropped ? "good" : undefined} data-muted={quiet ? "" : undefined}>
             {now}
@@ -885,8 +1444,8 @@ function PriceWatch({
           </p>
           <Sub>{dropped ? `Below your target of ${target}` : `Tell me at ${target} or less`}</Sub>
           </div>
-        </Crossfade>
-        <Crossfade k={dropped ? "dropped" : "base"}>
+  );
+  const chart = (
           <Chart
             history={series}
             dates={historyDates ?? series.map((_, i) => `Dec ${2 + i}`)}
@@ -895,8 +1454,112 @@ function PriceWatch({
             tone={dropped ? "good" : undefined}
             muted={quiet}
           />
-        </Crossfade>
+  );
+  const keep = () => {
+    if (!onKeepWatching) return warnNoHandler("CommerceCard price-watch", "onKeepWatching");
+    onKeepWatching();
+    setPhase("watching");
+  };
 
+  return (
+    <Card
+      label={`Price watch for ${item.name}`}
+      busy={phase === "paying"}
+      announce={{ dropped: `Price dropped to ${now}`, paying: "Paying", paid: `Paid ${total}`, failed: "Payment failed" }[phase as string]}
+      className={className}
+      data-variant="price-watch"
+      data-status={phase}
+    >
+      <AutoHeight>
+        <Header brand={merchant} source={buying ? merchant.name : `Price watch at ${merchant.name}`} meta={meta[phase]} metaKey={phase} />
+        <Item item={{ ...item, price: total }} priceHidden={!buying} />
+        {inPlace ? (
+          <>
+            <Layers
+              k={buying ? "checkout" : "watch"}
+              align="end"
+              layers={{
+                watch: (
+                  <Stack gap={12}>
+                    {amount}
+                    {chart}
+                  </Stack>
+                ),
+                checkout: (
+                  <Stack gap={12}>
+                    <Rows
+                      rows={[
+                        { label: "Subtotal", value: checkout.subtotal ?? now },
+                        { label: "Shipping", value: checkout.shipping ?? "Free" },
+                        ...(checkout.tax ? [{ label: checkout.taxLabel ?? "Tax", value: checkout.tax }] : []),
+                        { label: "Total", value: total, total: true },
+                      ]}
+                    />
+                    <Rows
+                      rows={[
+                        { label: "Ship to", value: <span>{checkout.shipTo ?? "Alex M., 245 W 17th St, New York"}</span> },
+                        { label: "Pay with", value: <PayMethod brand={checkout.cardBrand ?? "visa"} label={payWith} /> },
+                      ]}
+                    />
+                  </Stack>
+                ),
+              }}
+            />
+            <Layers
+              k={phase === "paid" ? "done" : "act"}
+              align="center"
+              layers={{
+                act: (
+                  <Stack gap={8}>
+                    {/* The same two buttons all the way: only their labels change. */}
+                    <Actions split>
+                      <Button
+                        disabled={phase === "paying"}
+                        onClick={() => {
+                          if (!buying) return keep();
+                          onDecline?.();
+                          setPhase("dropped");
+                        }}
+                      >
+                        <TextSwap value={buying ? "decline" : "keep"} align="center">
+                          {buying ? "Decline" : "Keep watching"}
+                        </TextSwap>
+                      </Button>
+                      <Button kind="primary" loading={phase === "paying"} onClick={() => (buying ? pay() : setPhase("review"))}>
+                        <TextSwap value={buying ? "pay" : "review"} align="center">
+                          {buying ? `Pay ${total}` : "Review and buy"}
+                        </TextSwap>
+                      </Button>
+                    </Actions>
+                    <Layers
+                      k={phase === "failed" ? "failed" : buying ? "open" : "watch"}
+                      layers={{
+                        watch: (
+                          <Fine>
+                            Checks {frequency}, last at {checkedAt}
+                          </Fine>
+                        ),
+                        open: <Fine>Not charged until you approve. Expires in {checkout.expiresIn ?? "10 min"}.</Fine>,
+                        failed: <Fine className={c.failed}>{note ?? "Your card was declined. Nothing was charged."}</Fine>,
+                      }}
+                    />
+                  </Stack>
+                ),
+                done: (
+                  <Notice tone="good">
+                    <b>
+                      Paid {total} at {checkout.paidAt ?? "10:52"}.
+                    </b>{" "}
+                    {(phase === "paid" && note) || `Order ${checkout.orderId ?? "4003387956"} is placed with ${merchant.name}.`}
+                  </Notice>
+                ),
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Crossfade k={dropped ? "dropped" : "base"}>{amount}</Crossfade>
+            <Crossfade k={dropped ? "dropped" : "base"}>{chart}</Crossfade>
         <Crossfade k={phase}>
           <>
           {phase === "watching" && (
@@ -919,11 +1582,7 @@ function PriceWatch({
           {dropped && (
             <Actions split>
               <Button
-                onClick={() => {
-                  if (!onKeepWatching) return warnNoHandler("CommerceCard price-watch", "onKeepWatching");
-                  onKeepWatching();
-                  setPhase("watching");
-                }}
+                onClick={keep}
               >
                 Keep watching
               </Button>
@@ -955,6 +1614,8 @@ function PriceWatch({
           )}
           </>
         </Crossfade>
+          </>
+        )}
       </AutoHeight>
     </Card>
   );
@@ -965,13 +1626,17 @@ function PriceWatch({
 /* ------------------------------------------------------------------------ */
 
 /**
- * Commerce cards for an agent that shops: approve a checkout, follow the
- * order to the door, keep the receipt and watch a price. Every prop has demo
+ * Commerce cards for an agent that shops: pick from what it found, approve a
+ * checkout, follow the order to the door, keep the receipt and watch a price. Every prop has demo
  * data, so `<CommerceCard variant="order" />` renders a full card. Actions
  * only move the card on when you pass their handler.
  */
 export function CommerceCard(props: CommerceCardProps) {
   switch (props.variant) {
+    case "picks": {
+      const { variant: _v, ...rest } = props;
+      return <Picks {...rest} />;
+    }
     case "checkout": {
       const { variant: _v, ...rest } = props;
       return <Checkout {...rest} />;

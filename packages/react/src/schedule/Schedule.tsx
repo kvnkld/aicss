@@ -23,7 +23,7 @@ import {
   warnNoHandler,
   type Brand,
 } from "../shared/AgentCard";
-import { BRANDS } from "../shared/brands";
+import { BRANDS, calendarGlyph } from "../shared/brands";
 import k from "./Schedule.module.css";
 
 /* ------------------------------------------------------------------------ */
@@ -243,7 +243,7 @@ function Event({
       data-status={phase}
     >
       <AutoHeight>
-        <Header brand={calendar} source={`${calendar.name}: ${calendarName}`} meta={meta[phase]} metaKey={phase} />
+        <Header brand={calendar === BRANDS.datewise ? { ...calendar, glyph: calendarGlyph(day) } : calendar} source={`${calendar.name}: ${calendarName}`} meta={meta[phase]} metaKey={phase} />
 
         <div className={k.when}>
           <span className={k.date} data-muted={cancelled ? "" : undefined} aria-hidden>

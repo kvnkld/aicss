@@ -12,6 +12,7 @@ import {
   type MouseEventHandler,
   type ReactNode,
 } from "react";
+import { TextSwap } from "./TextSwap";
 import s from "./AgentCard.module.css";
 
 /*
@@ -304,6 +305,12 @@ export const Icon = {
       <path {...V} d="M13 5v2M13 17v2M13 11v2" />
     </Glyph>
   ),
+  search: (p: IconProps) => (
+    <Glyph {...p}>
+      <circle {...V} cx="11" cy="11" r="7" />
+      <path {...V} d="m20 20-4-4" />
+    </Glyph>
+  ),
   refresh: (p: IconProps) => (
     <Glyph {...p}>
       <path {...V} d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -408,7 +415,8 @@ export function AutoHeight({ children, gap = 12 }: { children: ReactNode; gap?: 
     const el = inner.current;
     if (!el) return;
     // Layout height, not the box on screen: a scaled parent (zoom, preview) must not change it.
-    const measure = () => setHeight(el.offsetHeight);
+    // Fractions included: rounded heights make a slow ease step from pixel to pixel.
+    const measure = () => setHeight(parseFloat(getComputedStyle(el).height) || el.offsetHeight);
     measure();
     const raf = requestAnimationFrame(() => setStill(false));
     if (typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(raf);
@@ -425,6 +433,68 @@ export function AutoHeight({ children, gap = 12 }: { children: ReactNode; gap?: 
       <div ref={inner} style={{ display: "flex", flexDirection: "column", gap }}>
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A section that comes and goes with the state (a map while out for delivery):
+ * it opens its own row while fading in, and closes it again on the way out,
+ * so what sits below glides instead of jumping. `gap` is the AutoHeight gap.
+ */
+export function Reveal({ show, gap = 12, children }: { show: boolean; gap?: number; children: ReactNode }) {
+  const still = useStill();
+  // Only content that is open from the first paint skips the animation; any later change animates.
+  const [calm, setCalm] = useState(still && show);
+  const [kept, setKept] = useState<ReactNode>(show ? children : null);
+  const [mounted, setMounted] = useState(show);
+  const [open, setOpen] = useState(show);
+  const root = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  if (show && kept !== children) setKept(children);
+  if (show && !mounted) setMounted(true);
+  if (calm && !show) setCalm(false);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      if (show) return;
+    }
+    // The row eases itself, so the AutoHeight around it follows frame by frame instead of easing behind it.
+    const autos: HTMLElement[] = [];
+    for (let el = root.current?.parentElement ?? null; el; el = el.parentElement) {
+      if (el.classList.contains(s.auto)) autos.push(el);
+    }
+    autos.forEach((el) => (el.dataset.follow = ""));
+    const release = window.setTimeout(() => autos.forEach((el) => delete el.dataset.follow), 740);
+    if (show) {
+      setCalm(false);
+      // One frame shut, then open: the row eases from zero.
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(release);
+      };
+    }
+    setOpen(false);
+    const timer = window.setTimeout(() => setMounted(false), 640);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(release);
+    };
+  }, [show]);
+
+  if (!mounted) return null;
+  return (
+    <div
+      ref={root}
+      className={s.reveal}
+      data-shut={open ? undefined : ""}
+      data-still={calm ? "" : undefined}
+      style={{ ["--ac-reveal-gap" as string]: `${gap}px` }}
+      aria-hidden={show ? undefined : true}
+    >
+      <div>{show ? children : kept}</div>
     </div>
   );
 }
@@ -488,6 +558,29 @@ export function Crossfade({
   );
 }
 
+/**
+ * Versions of one part of the card stacked in one cell; the one named by `k`
+ * is shown. The cell is always as tall as its tallest version, so nothing
+ * around it moves: the old one lifts out while the new one rises in.
+ */
+export function Layers({ k, layers, align = "start" }: { k: string; layers: Record<string, ReactNode>; align?: "start" | "center" | "end" }) {
+  const [last, setLast] = useState(k);
+  const [moved, setMoved] = useState(false);
+  if (last !== k) {
+    setLast(k);
+    setMoved(true);
+  }
+  return (
+    <div className={s.layers} style={{ alignItems: align }}>
+      {Object.entries(layers).map(([key, node]) => (
+        <div key={key} className={s.layer} data-on={key === k ? "" : undefined} data-still={moved ? undefined : ""} aria-hidden={key === k ? undefined : true}>
+          {node}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Brand logo ---------- */
 
 export type Brand = {
@@ -500,6 +593,8 @@ export type Brand = {
   ink?: string;
   /** SVG content drawn in a 24 by 24 box. Initials are used without one. */
   glyph?: ReactNode;
+  /** Draws the glyph edge to edge, for icons that are a whole tile of their own. */
+  full?: boolean;
   /** A full image instead of a glyph. */
   src?: string;
 };
@@ -513,7 +608,7 @@ function initials(name: string) {
 }
 
 export function Logo({ brand, size = "md" }: { brand: Brand; size?: "md" | "lg" }) {
-  const px = size === "lg" ? 20 : 14;
+  const px = brand.full ? "100%" : size === "lg" ? 20 : 14;
   return (
     <span
       className={s.logo}
@@ -544,11 +639,14 @@ export function Logo({ brand, size = "md" }: { brand: Brand; size?: "md" | "lg" 
 
 export function Header({
   brand,
+  icon,
   source,
   meta,
   metaKey,
 }: {
   brand?: Brand;
+  /** Stands in for the logo when the card has no single brand. */
+  icon?: IconName;
   source: ReactNode;
   meta?: ReactNode;
   /** When it changes, the meta crossfades instead of swapping. */
@@ -556,7 +654,7 @@ export function Header({
 }) {
   return (
     <div className={s.header}>
-      {brand && <Logo brand={brand} />}
+      {brand ? <Logo brand={brand} /> : icon ? <IconTile icon={icon} /> : null}
       {typeof source === "string" ? (
         <Crossfade k={source} align="start" className={s.sourceBox}>
           <span className={s.source}>{source}</span>
@@ -633,7 +731,7 @@ export function Notice({ tone = "neutral", icon, children }: { tone?: Tone; icon
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Takes focus when it replaced the button that was just pressed.
-    if (!intent?.current) return;
+    if (!intent?.current || ref.current?.closest("[data-out]")) return;
     intent.current = false;
     const active = document.activeElement;
     if (!active || active === document.body || !active.isConnected || (active as HTMLButtonElement).disabled) {
@@ -905,17 +1003,20 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
 
 /* ---------- Thumbs, items, avatars ---------- */
 
-export type ProductArt = "keyboard" | "charger" | "laptop" | "box" | "headphones";
+export type ProductArt = "keyboard" | "charger" | "laptop" | "box" | "headphones" | "earbuds" | "on-ear";
+
+/** The dark parts of an illustration; they step up to grey on a dark card. */
+const BODY: CSSProperties = { fill: "var(--ac-art-body, #2b2b2b)" };
 
 /** A small product illustration, so demo items never show an empty tile. */
 export function Art({ art = "box", tint = "#e9e9ec", size = 40 }: { art?: ProductArt; tint?: string; size?: number }) {
   const ink = "rgba(0, 0, 0, 0.16)";
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
-      <rect width="40" height="40" fill={tint} />
+      <rect width="40" height="40" style={{ fill: `var(--ac-art-bg, ${tint})` }} />
       {art === "keyboard" && (
         <>
-          <rect x="5" y="13" width="30" height="14" rx="2.5" fill="#2b2b2b" />
+          <rect x="5" y="13" width="30" height="14" rx="2.5" style={BODY} />
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <rect key={`a${k}`} x={7.5 + k * 4.25} y="15.5" width="3.25" height="3" rx="0.6" fill="#ffffff" fillOpacity="0.9" />
           ))}
@@ -938,22 +1039,39 @@ export function Art({ art = "box", tint = "#e9e9ec", size = 40 }: { art?: Produc
       )}
       {art === "laptop" && (
         <>
-          <rect x="9" y="11" width="22" height="14" rx="1.5" fill="#2b2b2b" />
+          <rect x="9" y="11" width="22" height="14" rx="1.5" style={BODY} />
           <rect x="10.5" y="12.5" width="19" height="11" rx="0.5" fill={tint} />
           <path d="M6 26.5h28l-1.5 2.5h-25Z" fill="#9a9a9a" />
         </>
       )}
       {art === "box" && (
         <>
-          <path d="M8 14 20 8l12 6v13l-12 6-12-6Z" fill="#ffffff" fillOpacity="0.9" />
+          <path d="M8 14 20 8l12 6v13l-12 6-12-6Z" fill="#ffffff" fillOpacity="0.9" stroke={ink} strokeWidth="0.5" />
           <path d="M8 14 20 20l12-6M20 20v13" fill="none" stroke={ink} strokeWidth="0.75" />
         </>
       )}
+      {art === "earbuds" && (
+        <g>
+          <path d="M12.2 11.2a3.7 3.7 0 0 1 3.7 3.7v7.2a1.6 1.6 0 0 1-3.2 0v-3.6a3.7 3.7 0 0 1-.5-7.3Z" style={BODY} />
+          <path d="M27.8 11.2a3.7 3.7 0 0 0-3.7 3.7v7.2a1.6 1.6 0 0 0 3.2 0v-3.6a3.7 3.7 0 0 0 .5-7.3Z" style={BODY} />
+          <path d="M10.5 25.8h19v1.6a5 5 0 0 1-5 5h-9a5 5 0 0 1-5-5Z" style={BODY} />
+          <rect x="18" y="27.6" width="4" height="1.1" rx="0.55" fill="#ffffff" fillOpacity="0.7" />
+        </g>
+      )}
+      {art === "on-ear" && (
+        <g transform="translate(0 -0.4)">
+          <path d="M11.5 23v-3.5a8.5 8.5 0 0 1 17 0V23" fill="none" style={{ stroke: "var(--ac-art-body, #2b2b2b)" }} strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="11.5" cy="25.5" r="5" style={BODY} />
+          <circle cx="28.5" cy="25.5" r="5" style={BODY} />
+          <circle cx="11.5" cy="25.5" r="2.4" fill="#ffffff" fillOpacity="0.28" />
+          <circle cx="28.5" cy="25.5" r="2.4" fill="#ffffff" fillOpacity="0.28" />
+        </g>
+      )}
       {art === "headphones" && (
         <g transform="translate(0 -0.9)">
-          <path d="M10 24v-4a10 10 0 0 1 20 0v4" fill="none" stroke="#2b2b2b" strokeWidth="2.5" strokeLinecap="round" />
-          <rect x="7.5" y="22" width="6" height="11" rx="2.5" fill="#2b2b2b" />
-          <rect x="26.5" y="22" width="6" height="11" rx="2.5" fill="#2b2b2b" />
+          <path d="M10 24v-4a10 10 0 0 1 20 0v4" fill="none" style={{ stroke: "var(--ac-art-body, #2b2b2b)" }} strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="7.5" y="22" width="6" height="11" rx="2.5" style={BODY} />
+          <rect x="26.5" y="22" width="6" height="11" rx="2.5" style={BODY} />
         </g>
       )}
     </svg>
@@ -967,13 +1085,15 @@ export type LineItem = {
   qty?: number;
   art?: ProductArt;
   tint?: string;
-  /** Your own image instead of the illustration. */
+  /** Your own image instead of the illustration. Best cut out (transparent), so it sits on the tile in both themes. */
   image?: string;
+  /** The image brings its own white backdrop: its tile stays white on a dark card too. */
+  opaque?: boolean;
 };
 
 export function Thumb({ item, size = 40 }: { item: LineItem; size?: number }) {
   return (
-    <span className={s.thumb} data-photo={item.image ? "" : undefined} style={{ width: size, height: size }}>
+    <span className={s.thumb} data-photo={item.image ? "" : undefined} data-opaque={item.image && item.opaque ? "" : undefined} style={{ width: size, height: size }}>
       {item.image ? (
         // Product photos get room around them, so the product never runs edge to edge.
         <img src={item.image} alt="" className={s.photo} />
@@ -985,7 +1105,16 @@ export function Thumb({ item, size = 40 }: { item: LineItem; size?: number }) {
   );
 }
 
-export function Item({ item, price = true }: { item: LineItem; price?: boolean }) {
+export function Item({
+  item,
+  price = true,
+  priceHidden,
+}: {
+  item: LineItem;
+  price?: boolean;
+  /** Keeps the place of the price and fades it in once it is due. */
+  priceHidden?: boolean;
+}) {
   return (
     <div className={s.item}>
       <Thumb item={item} />
@@ -993,7 +1122,11 @@ export function Item({ item, price = true }: { item: LineItem; price?: boolean }
         <span className={s.itemName}>{item.name}</span>
         {item.detail && <span className={s.itemDetail}>{item.detail}</span>}
       </span>
-      {price && item.price && <span className={s.itemPrice}>{item.price}</span>}
+      {price && item.price && (
+        <span className={s.itemPrice} data-hidden={priceHidden ? "" : undefined} aria-hidden={priceHidden || undefined}>
+          {item.price}
+        </span>
+      )}
     </div>
   );
 }
@@ -1104,9 +1237,40 @@ export function MapFrame({ label, aspect, chip, children }: { label: string; asp
   return (
     <div className={s.map} style={{ aspectRatio: String(aspect) }} role="img" aria-label={label}>
       <div className={s.mapCustom}>{children}</div>
-      {chip && <span className={s.mapChip}>{chip}</span>}
+      {chip && <span className={s.mapChip}>{typeof chip === "string" ? <TextSwap value={chip} /> : chip}</span>}
     </div>
   );
+}
+
+/**
+ * Follows a 0 to 1 value with a soft ease, frame by frame. The route and the
+ * vehicle both read it, so the line never runs ahead of the vehicle.
+ */
+export function useEasedProgress(target: number | undefined, ms = 700) {
+  const [shown, setShown] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    const from = current.current;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (target === undefined || from === undefined || reduce) {
+      current.current = target;
+      setShown(target);
+      return;
+    }
+    if (Math.abs(target - from) < 1e-5) return;
+    const start = performance.now();
+    let raf = 0;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - start) / ms);
+      const eased = 1 - (1 - k) ** 3;
+      current.current = from + (target - from) * eased;
+      setShown(current.current);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
 }
 
 export const MAP_ASPECT = { tall: 340 / 150, short: 340 / 124 };
@@ -1164,7 +1328,8 @@ export function MapView({
 }) {
   const vb = short ? { x: 0, y: 4, w: MAP_W, h: 124 } : { x: 0, y: 0, w: MAP_W, h: MAP_H };
   const place = (p: Pt) => ({ left: `${((p[0] - vb.x) / vb.w) * 100}%`, top: `${((p[1] - vb.y) / vb.h) * 100}%` });
-  const split = route && progress !== undefined ? splitRoute(route, progress) : null;
+  const shown = useEasedProgress(progress);
+  const split = route && shown !== undefined ? splitRoute(route, shown) : null;
   const VehicleIcon = vehicle === "truck" ? Icon.truck : Icon.car;
 
   return (
@@ -1230,6 +1395,17 @@ export function MapView({
             <path className={s.mapRoute} d={toPath(split.ahead)} strokeWidth="3" />
           </>
         )}
+        {/* Drawn into the map, not laid over it: circle, icon and route share one position and never round apart. */}
+        {split && vehicle && (
+          <g className={s.vehicle} transform={`translate(${split.at[0]} ${split.at[1]})`}>
+            <circle className={s.vehicleRing} r="13" />
+            <circle className={s.vehicleBody} r="11" />
+            {/* The car glyph sits low in its box. */}
+            <g transform={`translate(-6 ${vehicle === "car" ? -6.5 : -6})`}>
+              <VehicleIcon size={12} />
+            </g>
+          </g>
+        )}
       </svg>
 
       {searching && markers[0] && (
@@ -1254,15 +1430,7 @@ export function MapView({
         ),
       )}
 
-      {split && vehicle && (
-        <span className={s.marker} style={place(split.at)} aria-hidden>
-          <span className={s.vehicle}>
-            <VehicleIcon size={12} />
-          </span>
-        </span>
-      )}
-
-      {chip && <span className={s.mapChip}>{chip}</span>}
+      {chip && <span className={s.mapChip}>{typeof chip === "string" ? <TextSwap value={chip} /> : chip}</span>}
     </div>
   );
 }
@@ -1372,19 +1540,22 @@ export function CardLogo({ brand = "card" }: { brand?: CardBrand }) {
   return (
     <span className={s.cardLogo} data-brand={brand} role="img" aria-label={CARD_NAMES[brand]}>
       {brand === "visa" && (
-        // Cropped to the wordmark (y 8.22 to 15.76), so it centers in the badge instead of overflowing it.
-        <svg viewBox="0 8.22 24 7.54" width="21" height="6.6" aria-hidden>
+        // Drawn on the whole badge: a smaller svg lands on a half pixel and gets snapped upwards.
+        <svg viewBox="0 0 28 18" width="28" height="18" aria-hidden>
           <path
-            fill="#1434cb"
+            transform="translate(3.5 -1.49) scale(0.875)"
+            fill="var(--ac-visa, #1434cb)"
             d="M9.11 8.26 5.97 15.76H3.92L2.37 9.78c-.09-.37-.17-.5-.46-.66C1.45 8.86.68 8.63 0 8.48l.05-.22h3.3c.42 0 .8.28.89.76l.82 4.34 2.02-5.1zm8.04 5.05c.01-1.98-2.74-2.09-2.72-2.97.01-.27.26-.56.82-.63a3.66 3.66 0 0 1 1.91.34l.34-1.59a5.2 5.2 0 0 0-1.81-.33c-1.92 0-3.27 1.02-3.28 2.48-.01 1.08.96 1.68 1.7 2.04.76.37 1.01.6 1 .93 0 .5-.6.73-1.16.73-.97.02-1.54-.26-1.99-.47l-.35 1.64c.45.21 1.29.39 2.16.4 2.04 0 3.37-1.01 3.38-2.57m5.06 2.45H24l-1.57-7.5h-1.65a.88.88 0 0 0-.83.55l-2.9 6.95h2.03l.4-1.12h2.5zm-2.16-2.66 1.02-2.81.59 2.81zm-8.16-4.84-1.6 7.5H8.34l1.6-7.5z"
           />
         </svg>
       )}
       {brand === "mastercard" && (
-        <svg viewBox="0 0 24 15" width="22" height="13.75" aria-hidden>
-          <circle cx="7.5" cy="7.5" r="7" fill="#eb001b" />
-          <circle cx="16.5" cy="7.5" r="7" fill="#f79e1b" />
-          <path d="M12 2.14a7 7 0 0 1 0 10.72 7 7 0 0 1 0-10.72Z" fill="#ff5f00" />
+        <svg viewBox="0 0 28 18" width="28" height="18" aria-hidden>
+          <g transform="translate(3 2.125) scale(0.9167)">
+            <circle cx="7.5" cy="7.5" r="7" fill="#eb001b" />
+            <circle cx="16.5" cy="7.5" r="7" fill="#f79e1b" />
+            <path d="M12 2.14a7 7 0 0 1 0 10.72 7 7 0 0 1 0-10.72Z" fill="#ff5f00" />
+          </g>
         </svg>
       )}
       {brand === "amex" && (

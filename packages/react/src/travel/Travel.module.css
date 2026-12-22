@@ -222,22 +222,21 @@
   width: var(--tr-progress, 0%);
   border-top: 1.5px solid var(--ac-progress);
   transform: translateY(-0.25px);
-  transition: width 700ms var(--ac-ease);
 }
 
 .plane {
   position: absolute;
   top: 50%;
   left: var(--tr-progress, 0%);
-  display: grid;
-  place-items: center;
+  display: block;
   width: 20px;
   height: 20px;
-  border-radius: 999px;
-  background: var(--ac-card);
   color: var(--ac-fg);
   transform: translate(-50%, -50%);
-  transition: left 700ms var(--ac-ease);
+}
+
+.plane circle {
+  fill: var(--ac-card);
 }
 
 .pathLine[data-muted]::after {
@@ -340,20 +339,14 @@
 }
 
 .arcPlane {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--ac-card);
   color: var(--ac-fg);
-  box-shadow:
-    0 0 0 0.5px var(--ac-stroke),
-    0 1px 3px rgba(0, 0, 0, 0.12);
-  transition:
-    left 700ms var(--ac-ease),
-    top 700ms var(--ac-ease);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.12));
+}
+
+.arcPlane > circle {
+  fill: var(--ac-card);
+  stroke: var(--ac-stroke);
+  stroke-width: 0.5;
 }
 
 .arc[data-muted] .arcFlown,

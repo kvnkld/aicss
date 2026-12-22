@@ -33,6 +33,37 @@
   color: var(--ac-muted);
 }
 
+/* Not text-decoration: a line of its own can draw itself in and sits at the height of the digits. */
+.plan {
+  position: relative;
+}
+
+.plan::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.25px);
+  right: -1px;
+  left: -1px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 420ms cubic-bezier(0.45, 0, 0.12, 1) 60ms;
+}
+
+.plan[data-off]::after {
+  transform: none;
+}
+
+.planEnd {
+  min-height: 33px;
+}
+
+.planEnd button {
+  height: 33px;
+}
+
 .was {
   margin-left: 6px;
   color: var(--ac-faint);
@@ -177,7 +208,12 @@
   bottom: 0;
   width: 0;
   pointer-events: none;
-  animation: chart-in 160ms var(--ac-ease) both;
+}
+
+/* Rule and dot fade in on their own: an animated parent would cut the tooltip off from the blur behind it. */
+.chartRule,
+.chartHoverDot {
+  animation: chart-in 160ms var(--ac-ease) backwards;
 }
 
 @keyframes chart-in {
@@ -211,27 +247,468 @@
   background: var(--ac-good);
 }
 
+/* The AICSS tooltip: a small glass bubble over whatever is behind it. */
 .chartTip {
   position: absolute;
   left: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 7px;
+  gap: 4px;
+  padding: 4px 5px;
   border-radius: 6px;
-  background: var(--ac-accent);
-  color: var(--ac-on-accent);
-  font-size: 11.5px;
+  background: var(--ac-tip);
+  color: var(--ac-tip-fg, rgba(255, 255, 255, 0.9));
+  font-size: 10px;
   font-weight: 500;
-  line-height: 14px;
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: ac-tip-in 150ms var(--ac-ease) 80ms backwards;
   transition:
     top 160ms var(--ac-ease),
     transform 320ms var(--ac-ease);
 }
 
+/* Opacity and position only: a filter on the bubble would switch off its backdrop blur. */
+@keyframes ac-tip-in {
+  from {
+    opacity: 0;
+    translate: 0 1px;
+  }
+}
+
 .chartTipDate {
-  opacity: 0.64;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chartRule,
+  .chartHoverDot,
+  .chartTip {
+    animation: none;
+  }
+}
+
+/* ---------- Picks: products side by side ---------- */
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pickGrid {
+  --gap: 6px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 280ms var(--ac-ease),
+    transform 150ms var(--ac-ease);
+}
+
+.pick:disabled {
+  cursor: default;
+}
+
+.pick:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.pick:focus-visible,
+.comparePick:focus-visible {
+  outline: 1.5px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+.pickTile,
+.pickText {
+  display: grid;
+  min-width: 0;
+}
+
+.pickTile > *,
+.pickText > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.pickTile {
+  height: 92px;
+}
+
+.pickArt {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ac-tile);
+  transition:
+    opacity 280ms var(--ac-ease) var(--d),
+    box-shadow 150ms var(--ac-ease),
+    background 150ms var(--ac-ease);
+}
+
+.pickArt > * {
+  max-width: 100%;
+}
+
+.pickArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--ac-line);
+  pointer-events: none;
+}
+
+.pick:hover:not(:disabled) .pickArt,
+.comparePick:hover:not(:disabled) .compareArt {
+  background: color-mix(in srgb, var(--ac-fg) 4%, var(--ac-tile));
+}
+
+.pickArt > *,
+.pickInfo {
+  transition:
+    opacity 280ms var(--ac-ease) var(--d),
+    filter 280ms var(--ac-ease) var(--d),
+    transform 280ms var(--ac-ease) var(--d);
+}
+
+.pickPhoto {
+  display: block;
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+}
+
+/* A photo with its own backdrop fills the tile instead of floating on it. */
+.pickPhoto[data-opaque] {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+}
+
+.pickWait {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding-block: 3px;
+  opacity: 0;
+  transition: opacity 200ms var(--ac-ease) var(--d);
+}
+
+.pickInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.pickName {
+  overflow: hidden;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pickMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ac-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* In a narrow column the price keeps the line to itself. */
+.pickText {
+  container-type: inline-size;
+  min-height: 34px;
+}
+
+@container (max-width: 100px) {
+  .pickMeta > :nth-child(2) {
+    display: none;
+  }
+}
+
+/* Searching: the products are still behind their placeholders. */
+.gallery[data-phase="searching"] .pickArt {
+  opacity: 0;
+}
+
+.gallery[data-phase="searching"] .pickArt > *,
+.gallery[data-phase="searching"] .pickInfo {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(4px);
+}
+
+.gallery[data-phase="searching"] .pickWait {
+  opacity: 1;
+}
+
+.gallery[data-phase="chosen"] .pick:not([data-on]) {
+  opacity: 0.4;
+}
+
+.pick[data-gone] .pickArt > *,
+.comparePick[data-gone] .compareArt > * {
+  opacity: 0.35;
+}
+
+.pick[data-gone] .pickName,
+.comparePick[data-gone] {
+  color: var(--ac-muted);
+}
+
+/* Selected: the active border of every AICSS field, a hairline with a soft halo that spreads once. */
+.pick[data-on] .pickArt {
+  box-shadow:
+    0 0 0 0.5px var(--ac-stroke-active),
+    0 0 0 2.5px var(--ac-ring);
+  animation: pick-ring 220ms var(--ac-ease);
+}
+
+.pick[data-on] .pickArt::after {
+  opacity: 0;
+}
+
+@keyframes pick-ring {
+  from {
+    box-shadow:
+      0 0 0 0.5px var(--ac-stroke-active),
+      0 0 0 0.5px var(--ac-ring);
+  }
+}
+
+.pickCheck {
+  z-index: 1;
+  place-self: start end;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 6px 6px 0 0;
+  border-radius: 999px;
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    opacity 150ms var(--ac-ease),
+    transform 150ms var(--ac-ease);
+}
+
+.pick[data-on] .pickCheck {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms var(--ac-ease),
+    transform 220ms var(--ac-ease);
+}
+
+/* On a white photo the check stays dark on a dark card too. */
+.pickArt:has([data-opaque]) + .pickCheck {
+  background: #0b0d12;
+  color: #ffffff;
+}
+
+.pickCheck svg {
+  display: block;
+  stroke-width: 2;
+}
+
+/* Always two lines tall, so the buttons below stay put when the text changes. */
+.reason {
+  display: -webkit-box;
+  min-height: 36px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ac-muted);
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.reason b {
+  color: var(--ac-fg);
+  font-weight: 500;
+}
+
+.reason b[data-tone="warn"] {
+  color: var(--ac-warn);
+}
+
+/* ---------- Picks: the comparison ---------- */
+
+.compare {
+  --label: 60px;
+  --col: calc((100% - var(--label)) / var(--n));
+  /* As tall as the picks, so switching between the two moves nothing. */
+  min-height: 178px;
+}
+
+.compareInner {
+  position: relative;
+}
+
+/* The selected column: a soft plate behind its values. */
+.compareMark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--label) + var(--c) * var(--col));
+  width: var(--col);
+  border-radius: 8px;
+  background: var(--ac-fill);
+  opacity: 0;
+  transition: opacity 200ms var(--ac-ease);
+}
+
+.compareMark[data-on] {
+  opacity: 1;
+}
+
+.compareHead {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--label) repeat(var(--n), minmax(0, 1fr));
+}
+
+.comparePick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.comparePick:disabled {
+  cursor: default;
+}
+
+.compareArt {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.comparePick:hover:not(:disabled) .compareArt {
+  background: none;
+}
+
+.compareArt svg,
+.compareArt img {
+  width: 40px;
+  height: 40px;
+}
+
+.compareArt img[data-opaque] {
+  border-radius: 6px;
+  box-shadow: 0 0 0 0.5px var(--ac-line);
+}
+
+.compareName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compareTable {
+  position: relative;
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.compareTable th,
+.compareTable td {
+  height: 26px;
+  padding: 0 4px;
+  overflow: hidden;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow: inset 0 0.5px 0 var(--ac-line);
+}
+
+.compareLabel {
+  width: var(--label);
+}
+
+.compareTable tbody th {
+  padding-left: 0;
+  color: var(--ac-muted);
+  text-align: left;
+}
+
+.compareTable td {
+  color: var(--ac-muted);
+  text-align: center;
+}
+
+.compareTable td[data-best] {
+  color: var(--ac-fg);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick,
+  .pickArt,
+  .pickArt > *,
+  .pickInfo,
+  .pickWait,
+  .pickCheck,
+  .plan::after,
+  .compareMark {
+    transition: none;
+  }
+  .pick[data-on] .pickArt {
+    animation: none;
+  }
+}
+
+.failed {
+  color: var(--ac-bad);
 }

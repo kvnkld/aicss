@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   Crossfade,
+  useEasedProgress,
   CopyButton,
   Facts,
   Fine,
@@ -577,6 +578,9 @@ const ARC_W = 340;
 const ARC_H = 76;
 const ARC_ASPECT = ARC_W / ARC_H;
 
+/** Puts the middle of the 14px plane on 0,0. By weight, not by its box: wings and nose are not even. */
+const PLANE_CENTER = "translate(-6.65 -7)";
+
 /** Placeholder land for the route strip: a loose outline of the continental US. */
 const LAND =
   "M10 14 C40 9 80 8 118 9 L176 12 C200 14 222 17 240 13 C262 8 288 5 312 8 C324 10 334 14 336 20 C330 26 318 30 310 36 C304 44 298 52 292 60 C288 66 286 72 284 76 L256 76 C250 68 240 64 226 64 C214 64 206 70 198 76 L160 76 C152 68 140 63 124 62 C108 61 92 64 80 60 C64 55 48 54 36 48 C26 42 18 34 12 26 Z";
@@ -588,8 +592,8 @@ const LAND =
 function FlightArc({ progress, muted, label, fromCode, toCode }: { progress: number; muted?: boolean; label: string; fromCode: string; toCode: string }) {
   const id = useId().replace(/:/g, "");
   // Origin New York sits east (right), destination San Francisco west (left).
-  const p0 = { x: 300, y: 32 };
-  const p2 = { x: 40, y: 44 };
+  const p0 = { x: 294, y: 32 };
+  const p2 = { x: 46, y: 44 };
   const p1 = { x: 170, y: -8 };
   const q = (a: number, b: number, c: number, k: number) => (1 - k) * (1 - k) * a + 2 * (1 - k) * k * b + k * k * c;
   const k = Math.min(1, Math.max(0, progress));
@@ -623,14 +627,14 @@ function FlightArc({ progress, muted, label, fromCode, toCode }: { progress: num
         <text x={p2.x - 18} y={p2.y + 3.5} className={t.arcLabel} textAnchor="end">
           {toCode}
         </text>
+        {/* Drawn into the strip, so plane, circle and line share one position and never round apart. */}
+        <g className={t.arcPlane} transform={`translate(${at.x} ${at.y})`}>
+          <circle r="11" />
+          <g transform={`rotate(${angle}) ${PLANE_CENTER}`}>
+            <Icon.plane size={14} />
+          </g>
+        </g>
       </svg>
-      <span
-        className={t.arcPlane}
-        style={{ left: `${(at.x / ARC_W) * 100}%`, top: `${(at.y / ARC_H) * 100}%`, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
-        aria-hidden
-      >
-        <Icon.plane size={14} />
-      </span>
     </div>
   );
 }
@@ -667,6 +671,8 @@ function Flight({
   const delayed = status === "delayed";
   const cancelled = status === "cancelled";
   const at = status === "in-air" ? progress : status === "landed" ? 1 : 0;
+  // Eased once for both: the plane on the map and the one between the cities move as one.
+  const shown = useEasedProgress(at) ?? 0;
 
   const meta: Record<FlightStatus, ReactNode> = {
     scheduled: date,
@@ -752,7 +758,7 @@ function Flight({
             })}
           </MapFrame>
         ) : (
-          <FlightArc progress={at} muted={cancelled} label={`Route from ${from.city} to ${to.city}`} fromCode={from.code} toCode={to.code} />
+          <FlightArc progress={shown} muted={cancelled} label={`Route from ${from.city} to ${to.city}`} fromCode={from.code} toCode={to.code} />
         )}
 
         <div className={t.route} data-muted={cancelled ? "" : undefined}>
@@ -762,10 +768,13 @@ function Flight({
             <span className={t.city}>{from.city}</span>
           </span>
           <span className={t.path}>
-            <span className={t.pathLine} data-muted={at === 0 ? "" : undefined} style={{ "--tr-progress": `${at * 100}%` } as CSSProperties}>
-              <span className={t.plane}>
-                <Icon.plane size={14} />
-              </span>
+            <span className={t.pathLine} data-muted={at === 0 ? "" : undefined} style={{ "--tr-progress": `${shown * 100}%` } as CSSProperties}>
+              <svg className={t.plane} viewBox="-10 -10 20 20" aria-hidden>
+                <circle r="10" />
+                <g transform={PLANE_CENTER}>
+                  <Icon.plane size={14} />
+                </g>
+              </svg>
             </span>
             <span className={t.duration}>{status === "in-air" ? `${remaining} left` : duration}</span>
           </span>

@@ -2,6 +2,7 @@ export {
   CommerceCard,
   COMMERCE_VARIANTS,
   COMMERCE_STATUSES,
+  PICKS_STATUSES,
   CHECKOUT_STATUSES,
   ORDER_STATUSES,
   RECEIPT_STATUSES,
@@ -12,6 +13,10 @@ export {
 export type {
   CommerceCardProps,
   CommerceVariant,
+  PicksProps,
+  PicksStatus,
+  ProductPick,
+  CompareRow,
   CheckoutProps,
   CheckoutStatus,
   OrderProps,

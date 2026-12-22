@@ -23,6 +23,7 @@ import { TravelCard } from "@aicss/react/travel";
 import { ScheduleCard } from "@aicss/react/schedule";
 import { MessageDraftCard } from "@aicss/react/message-draft";
 
+<CommerceCard variant="picks" status="ready" title="Headphones for long flights" picks={picks} onChoose={choose} />
 <CommerceCard variant="checkout" status="review" onPay={pay} onDecline={decline} />
 <CommerceCard variant="order" status="shipped" trackUrl={url} />
 <TravelCard variant="flight" status="gate-change" gate="B12" oldGate="A7" />
@@ -30,7 +31,7 @@ import { MessageDraftCard } from "@aicss/react/message-draft";
 <MessageDraftCard variant="email" status="draft" onSend={send} />
 ```
 
-- `commerce`: `checkout`, `order`, `receipt`, `price-watch`
+- `commerce`: `picks`, `checkout`, `order`, `receipt`, `price-watch` (pass `onPay` and the price watch turns into its own checkout)
 - `travel`: `place`, `ride`, `flight`
 - `schedule`: `event`, `routine`
 - `message-draft`: `email`, `chat`

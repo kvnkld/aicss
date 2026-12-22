@@ -16,9 +16,20 @@
   --ac-line: rgba(0, 0, 0, 0.08);
   --ac-stroke: rgba(0, 0, 0, 0.08);
   --ac-stroke-active: rgba(26, 26, 26, 0.72);
+  /* The soft halo around an active field or a selected option. */
+  --ac-ring: rgba(26, 26, 26, 0.1);
   --ac-accent: #0b0d12;
   --ac-accent-hover: #2a2f3a;
   --ac-on-accent: #ffffff;
+  /* Tooltip: the same glass bubble as every other AICSS tooltip. */
+  --ac-tip: rgba(29, 29, 29, 0.6);
+  --ac-tip-fg: rgba(255, 255, 255, 0.9);
+  /* Product tiles and card logos. */
+  --ac-tile: #f7f7f7;
+  --ac-tile-photo: #ffffff;
+  --ac-mark: #ffffff;
+  --ac-mark-line: rgba(0, 0, 0, 0.12);
+  --ac-visa: #1434cb;
   --ac-progress: #1a1a1a;
   --ac-good: #1a8a4c;
   --ac-warn: #b45309;
@@ -84,9 +95,19 @@
   --ac-line: rgba(255, 255, 255, 0.09);
   --ac-stroke: rgba(255, 255, 255, 0.12);
   --ac-stroke-active: rgba(255, 255, 255, 0.78);
+  --ac-ring: rgba(255, 255, 255, 0.16);
   --ac-accent: #f5f5f5;
   --ac-accent-hover: #ffffff;
   --ac-on-accent: #0a0a0a;
+  --ac-tip: rgba(255, 255, 255, 0.12);
+  --ac-tile: #2a2a2a;
+  --ac-tile-photo: #2a2a2a;
+  /* Illustrations drop their light backdrop and sit on the grey tile. */
+  --ac-art-bg: transparent;
+  --ac-art-body: #8a8a8a;
+  --ac-mark: #2f2f2f;
+  --ac-mark-line: rgba(255, 255, 255, 0.12);
+  --ac-visa: #f5f5f5;
   --ac-progress: #f5f5f5;
   --ac-good: #4ade80;
   --ac-warn: #f5a524;
@@ -120,9 +141,19 @@
     --ac-line: rgba(255, 255, 255, 0.09);
     --ac-stroke: rgba(255, 255, 255, 0.12);
     --ac-stroke-active: rgba(255, 255, 255, 0.78);
+  --ac-ring: rgba(255, 255, 255, 0.16);
     --ac-accent: #f5f5f5;
     --ac-accent-hover: #ffffff;
     --ac-on-accent: #0a0a0a;
+  --ac-tip: rgba(255, 255, 255, 0.12);
+  --ac-tile: #2a2a2a;
+  --ac-tile-photo: #2a2a2a;
+  /* Illustrations drop their light backdrop and sit on the grey tile. */
+  --ac-art-bg: transparent;
+  --ac-art-body: #8a8a8a;
+  --ac-mark: #2f2f2f;
+  --ac-mark-line: rgba(255, 255, 255, 0.12);
+  --ac-visa: #f5f5f5;
     --ac-progress: #f5f5f5;
     --ac-good: #4ade80;
     --ac-warn: #f5a524;
@@ -156,7 +187,8 @@
   transition: height 280ms var(--ac-ease);
 }
 
-.auto[data-still] {
+.auto[data-still],
+.auto[data-follow] {
   transition: none;
 }
 
@@ -173,11 +205,120 @@
   animation: none;
 }
 
+/*
+ * A section that opens and closes in place: what is above and below drives
+ * apart, and the section fades in at a slight scale once there is room for it.
+ * Nothing is wiped in along an edge, so the row never clips its content.
+ */
+.reveal {
+  --open: 480ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--open),
+    margin-top var(--open);
+}
+
+.reveal > div {
+  display: grid;
+  align-content: center;
+  min-height: 0;
+  transition:
+    opacity 300ms cubic-bezier(0.3, 0, 0.3, 1) 180ms,
+    transform 380ms var(--ac-ease) 180ms;
+}
+
+.reveal[data-shut] {
+  grid-template-rows: 0fr;
+  margin-top: calc(var(--ac-reveal-gap, 12px) * -1);
+  transition:
+    grid-template-rows var(--open) 80ms,
+    margin-top var(--open) 80ms;
+}
+
+.reveal[data-shut] > div {
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 160ms var(--ac-ease),
+    transform 160ms var(--ac-ease);
+}
+
+.reveal[data-still],
+.reveal[data-still] > div {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal > div,
+  .reveal[data-shut],
+  .reveal[data-shut] > div {
+    transition: none;
+  }
+}
+
 @keyframes ac-in {
   from {
     opacity: 0;
     filter: blur(2px);
     transform: translateY(4px);
+  }
+}
+
+/* ---------- Layers: versions of one part in one cell ---------- */
+
+.layers {
+  display: grid;
+  min-width: 0;
+}
+
+.layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  /* Hidden, not only see-through: its buttons leave the tab order too. */
+  visibility: hidden;
+  opacity: 0;
+  animation: ac-layer-out 160ms var(--ac-ease) backwards;
+}
+
+.layer[data-on] {
+  visibility: visible;
+  opacity: 1;
+  animation: ac-layer-in 240ms var(--ac-ease) 80ms backwards;
+}
+
+.layer[data-still] {
+  animation: none;
+}
+
+@keyframes ac-layer-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(3px);
+  }
+}
+
+@keyframes ac-layer-out {
+  from {
+    visibility: visible;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .layer[data-on] {
+    animation: none;
   }
 }
 
@@ -964,11 +1105,19 @@
   height: 40px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--ac-sunk);
+  background: var(--ac-tile);
 }
 
-/* Product photos sit on white with a 20% margin: 32px of product in a 40px tile. */
+/*
+ * Product photos get a 20% margin: 32px of product in a 40px tile. The tile is
+ * white, and grey on a dark card, so use cut-out images (a transparent PNG or WebP).
+ */
 .thumb[data-photo] {
+  background: var(--ac-tile-photo);
+}
+
+/* A photo with its own white backdrop keeps a white tile in both themes. */
+.thumb[data-opaque] {
   background: #ffffff;
 }
 
@@ -1043,8 +1192,13 @@
   text-overflow: ellipsis;
 }
 
+.itemPrice[data-hidden] {
+  opacity: 0;
+}
+
 .itemPrice {
   flex: none;
+  transition: opacity 280ms var(--ac-ease) 80ms;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1193,22 +1347,17 @@
     0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-.vehicle svg {
-  position: relative;
-  top: -0.5px;
+.vehicle {
+  color: var(--ac-on-accent);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.18));
 }
 
-.vehicle {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--ac-accent);
-  color: var(--ac-on-accent);
-  box-shadow:
-    0 0 0 2px var(--ac-card),
-    0 1px 4px rgba(0, 0, 0, 0.22);
+.vehicleRing {
+  fill: var(--ac-card);
+}
+
+.vehicleBody {
+  fill: var(--ac-accent);
 }
 
 .radar {
@@ -1253,9 +1402,14 @@
     0 1px 3px rgba(0, 0, 0, 0.08);
   font-size: 11.5px;
   font-weight: 500;
-  line-height: 15px;
+  line-height: 22px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* Digits and letters sit a touch high in their line. */
+.mapChip > span {
+  transform: translateY(0.4px);
 }
 
 /* ---------- Avatar ---------- */
@@ -1542,7 +1696,7 @@
   height: 18px;
   overflow: hidden;
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--ac-mark);
   color: var(--ac-muted);
   vertical-align: middle;
 }
@@ -1552,7 +1706,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 0 0 0.5px var(--ac-mark-line);
   pointer-events: none;
 }
 
@@ -1626,6 +1780,11 @@
   width: 100%;
   pointer-events: none;
   animation: ac-xout 200ms var(--ac-ease) both;
+}
+
+/* What leaves is already on screen: it must not play its entrance again on the way out. */
+.xfadeItem[data-out] .enter {
+  animation: none;
 }
 
 @keyframes ac-xin {

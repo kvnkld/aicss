@@ -5,6 +5,21 @@ import type { Brand } from "./AgentCard";
  * 24 by 24 box, so a card looks finished without borrowing a real logo.
  */
 
+/** A small desk calendar: the red strip, two rings and the day. */
+export function calendarGlyph(day: string) {
+  return (
+    <>
+      <rect width="24" height="24" fill="#ffffff" />
+      <rect width="24" height="8" fill="#e5484d" />
+      <circle cx="7.5" cy="4" r="1.3" fill="#ffffff" />
+      <circle cx="16.5" cy="4" r="1.3" fill="#ffffff" />
+      <text x="12" y="20" fill="#1a1a1a" fontSize="11.5" fontWeight="700" letterSpacing="-0.4" textAnchor="middle">
+        {day}
+      </text>
+    </>
+  );
+}
+
 export const BRANDS = {
   /** Electronics shop. A lightning bolt. */
   voltra: {
@@ -72,16 +87,8 @@ export const BRANDS = {
   datewise: {
     name: "Datewise",
     color: "#ffffff",
-    ink: "#e5484d",
-    glyph: (
-      <>
-        <path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v3h-17V6A1.5 1.5 0 0 1 5 4.5Z" />
-        <rect x="7" y="12" width="3" height="3" rx="0.8" fill="#1a1a1a" />
-        <rect x="14" y="12" width="3" height="3" rx="0.8" fill="#1a1a1a" opacity="0.25" />
-        <rect x="7" y="16.5" width="3" height="3" rx="0.8" fill="#1a1a1a" opacity="0.25" />
-        <rect x="14" y="16.5" width="3" height="3" rx="0.8" fill="#1a1a1a" opacity="0.25" />
-      </>
-    ),
+    full: true,
+    glyph: calendarGlyph("23"),
   },
   /** Places and maps. A pin with a hole. */
   wayfind: {
