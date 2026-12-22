@@ -20,11 +20,13 @@ npx @aicss/cli add thinking-state
 npx @aicss/cli add thinking-state --framework vue
 ```
 
+Files land in `components/aicss/<component>/`, one folder per component.
+
 ```tsx
 import { ThinkingState } from "@aicss/react/thinking-state";
 ```
 
-Free components are on npm. Pro components are not; use `@aicss/cli` with `AICSS_TOKEN` from [your account](https://www.aicss.dev/account).
+Most free components are on npm. Every free component is available through shadcn and the CLI. They come in React, Vue and Svelte; extra variants are React only. Pro components are not on npm; use `@aicss/cli` with `AICSS_TOKEN` from [your account](https://www.aicss.dev/account).
 
 Packages in this repo:
 

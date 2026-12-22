@@ -43,7 +43,7 @@ an individual is officially representing the community in public spaces.
 
 ## Enforcement
 
-Report incidents to **hello@aicss.dev**. All complaints will be reviewed and
+Report incidents to **hi@kevn.co**. All complaints will be reviewed and
 investigated promptly and fairly.
 
 ## Attribution

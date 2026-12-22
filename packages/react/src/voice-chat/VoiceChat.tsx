@@ -84,7 +84,7 @@ const EFFORT_LABELS: Record<VoiceChatEffort, string> = {
 const DEMO_SCRIPT: VoiceChatTurn[] = [
   {
     who: "agent",
-    text: "Hey, I'm here for the everyday stuff — food, reservations, appointments. Just say what you need.",
+    text: "Hey, I'm here for the everyday stuff: food, reservations, appointments. Just say what you need.",
   },
   {
     who: "user",

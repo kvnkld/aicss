@@ -49,6 +49,10 @@
   --ac-drop:
     0 1px 2px rgba(0, 0, 0, 0.04),
     0 2px 6px rgba(0, 0, 0, 0.02);
+  /* The shadow of every AICSS input, for fields and message bubbles. */
+  --ac-field-drop:
+    0 1px 2px rgba(0, 0, 0, 0.05),
+    0 2px 4px rgba(0, 0, 0, 0.02);
   --ac-shadow:
     0 0 0 0.5px var(--ac-stroke),
     var(--ac-drop);
@@ -83,7 +87,7 @@
   cursor: progress;
 }
 
-:global([data-theme="dark"]) .card,
+:global([data-theme="dark"]) .card:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .card {
   --ac-fg: #f5f5f5;
   --ac-muted: #9a9a9a;
@@ -124,6 +128,9 @@
   --ac-map-major: #3c3c3c;
   --ac-map-route: #f5f5f5;
   --ac-drop: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --ac-field-drop:
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 2px 4px rgba(0, 0, 0, 0.06);
   --ac-shadow:
     0 0 0 0.5px var(--ac-stroke),
     var(--ac-drop);
@@ -170,6 +177,9 @@
     --ac-map-major: #3c3c3c;
     --ac-map-route: #f5f5f5;
     --ac-drop: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --ac-field-drop:
+      0 1px 2px rgba(0, 0, 0, 0.14),
+      0 2px 4px rgba(0, 0, 0, 0.06);
     --ac-shadow:
       0 0 0 0.5px var(--ac-stroke),
       var(--ac-drop);
@@ -341,6 +351,31 @@
   text-overflow: ellipsis;
 }
 
+/* The thinking state of AICSS: a soft band of light that passes through the words. */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    #a1a1a1 0%, #a1a1a1 30%,
+    rgba(161, 161, 161, 0.45) 45%, rgba(161, 161, 161, 0.45) 55%,
+    #a1a1a1 70%, #a1a1a1 100%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: ac-shimmer 2.25s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+@keyframes ac-shimmer {
+  0%, 18% {
+    background-position: 100% 0;
+  }
+  82%, 100% {
+    background-position: 0% 0;
+  }
+}
+
 .meta {
   flex: none;
   max-width: 62%;
@@ -393,7 +428,7 @@
   pointer-events: none;
 }
 
-:global([data-theme="dark"]) .logo::after,
+:global([data-theme="dark"]) .logo:not(:where(:global([data-theme="dark"] [data-theme="light"] *)))::after,
 :global(.dark) .logo::after {
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
@@ -405,7 +440,7 @@
 }
 
 /* Dark tiles step up a little on a dark card, so the tile keeps its shape. */
-:global([data-theme="dark"]) .logo,
+:global([data-theme="dark"]) .logo:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .logo {
   background: var(--ac-logo-dark, var(--ac-logo));
 }
@@ -622,13 +657,9 @@
   text-overflow: ellipsis;
 }
 
-/*
- * The line sits optically in the middle: 10px from the row above (its
- * descenders) and 10px to the cap height of the larger total below.
- */
-.row[data-total] {
-  margin-top: 3px;
-  padding-top: 4px;
+/* A sum: one line between the items above and the amounts, none inside them. */
+.rows[data-sum] {
+  padding-top: 12px;
   box-shadow: inset 0 0.5px 0 var(--ac-line);
 }
 
@@ -921,6 +952,12 @@
 
 .btn[data-kind="quiet"]:last-child:not(:only-child) {
   margin-right: -8px;
+}
+
+/* Next to other buttons it is a ghost: same box and padding as they have, its fill shows on hover. */
+.actions > .btn[data-kind="quiet"][data-kind]:not([data-icon-only]) {
+  margin: 0;
+  padding: 0 12px;
 }
 
 /* Bigger hit area on touch screens, same look. */
@@ -1450,18 +1487,18 @@
   letter-spacing: -0.02em;
 }
 
-:global([data-theme="dark"]) .avatar,
+:global([data-theme="dark"]) .avatar:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .avatar {
   background: color-mix(in srgb, var(--ac-av-fg) 30%, #1a1a1a);
   color: color-mix(in srgb, var(--ac-av-fg) 35%, #ffffff);
 }
 
-:global([data-theme="dark"]) .thumb svg,
+:global([data-theme="dark"]) .thumb:not(:where(:global([data-theme="dark"] [data-theme="light"] *))) svg,
 :global(.dark) .thumb svg {
   filter: brightness(0.86) saturate(0.9);
 }
 
-:global([data-theme="dark"]) .star,
+:global([data-theme="dark"]) .star:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .star {
   --ac-star-empty: #4a4a4a;
 }
@@ -1594,6 +1631,7 @@
   .skel,
   .spin,
   .swapIcon,
+  .shimmer,
   .btnSpin {
     animation: none;
   }

@@ -641,6 +641,7 @@ export function Header({
   brand,
   icon,
   source,
+  working,
   meta,
   metaKey,
 }: {
@@ -648,6 +649,8 @@ export function Header({
   /** Stands in for the logo when the card has no single brand. */
   icon?: IconName;
   source: ReactNode;
+  /** The agent is on it: the source shimmers like the AICSS thinking state. */
+  working?: boolean;
   meta?: ReactNode;
   /** When it changes, the meta crossfades instead of swapping. */
   metaKey?: string;
@@ -657,7 +660,7 @@ export function Header({
       {brand ? <Logo brand={brand} /> : icon ? <IconTile icon={icon} /> : null}
       {typeof source === "string" ? (
         <Crossfade k={source} align="start" className={s.sourceBox}>
-          <span className={s.source}>{source}</span>
+          <span className={cx(s.source, working && s.shimmer)}>{source}</span>
         </Crossfade>
       ) : (
         <span className={s.source}>{source}</span>
@@ -754,7 +757,7 @@ export type Row = { label: ReactNode; value: ReactNode; total?: boolean };
 
 export function Rows({ rows }: { rows: Row[] }) {
   return (
-    <dl className={s.rows}>
+    <dl className={s.rows} data-sum={rows.some((row) => row.total) ? "" : undefined}>
       {rows.map((row, i) => (
         <div key={i} className={s.row} data-total={row.total ? "" : undefined}>
           <dt>{row.label}</dt>

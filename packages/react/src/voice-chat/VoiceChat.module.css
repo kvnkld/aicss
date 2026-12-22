@@ -65,7 +65,7 @@
   box-sizing: border-box;
 }
 
-:global([data-theme="dark"]) .root,
+:global([data-theme="dark"]) .root:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .root {
   --vc-fg: #f5f5f5;
   --vc-focus: #3d8bff;
@@ -1271,7 +1271,7 @@
   align-items: center;
 }
 
-:global([data-theme="dark"]) .startHost,
+:global([data-theme="dark"]) .startHost:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .startHost {
   --vc-fg: #f5f5f5;
   --vc-focus: #3d8bff;

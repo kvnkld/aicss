@@ -28,6 +28,7 @@ import {
   Spinner,
   Stack,
   Sub,
+  Thumb,
   Title,
   Track,
   Was,
@@ -555,7 +556,7 @@ function Picks({
       data-status={phase}
     >
       <AutoHeight>
-        <Header icon="search" source={searching ? "Looking for you" : none ? "Product search" : `${found} for you`} meta={meta[base]} metaKey={base} />
+        <Header icon="search" source={searching ? "Looking for you" : none ? "Product search" : `${found} for you`} working={searching} meta={meta[base]} metaKey={base} />
         <Stack gap={0}>
           <Title>{heading}</Title>
           {terms && <Sub one>{terms}</Sub>}
@@ -1014,6 +1015,8 @@ function Order({
     <Card label={`Order from ${merchant.name}: ${ORDER_TITLE[status]}`} announce={ORDER_TITLE[status]} className={className} data-variant="order" data-status={status}>
       <AutoHeight gap={14}>
         <Header brand={merchant} source={merchant.name} meta={meta[status]} metaKey={status} />
+        <div className={c.orderHead}>
+        {first && <Thumb item={first} size={54} />}
         <Stack>
           <Title>{ORDER_TITLE[status]}</Title>
           {first && (
@@ -1028,6 +1031,7 @@ function Order({
             <CopyButton value={orderId} label="Copy order number" />
           </div>
         </Stack>
+        </div>
 
         <Reveal show={status === "out-for-delivery"} gap={14}>
             {renderMap ? (
@@ -1185,8 +1189,8 @@ function Receipt({
     cancelled: <Pill>Cancelled</Pill>,
   };
 
+  // For screen readers only: next to the logo and the status pill it would say things twice.
   const line: Record<ReceiptStatus, string> = {
-    // The same words before and after cancelling, so nothing on this line moves.
     paid: subscription ? "Billed to" : "Paid with",
     "refund-pending": "Refund to",
     refunded: "Refunded to",
@@ -1211,7 +1215,8 @@ function Receipt({
               )}
             </p>
             <span className={c.method}>
-              <TextSwap value={line[phase]} /> <PayMethod brand={network} label={method} />
+              <span className={c.sr}>{line[phase]} </span>
+              <PayMethod brand={network} label={method} />
             </span>
           </Stack>
           <Crossfade k={phase} align="end">

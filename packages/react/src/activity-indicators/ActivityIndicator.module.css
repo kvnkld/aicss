@@ -12,7 +12,7 @@
   vertical-align: middle;
 }
 
-:global([data-theme="dark"]) .root,
+:global([data-theme="dark"]) .root:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .root {
   --ai-ink: var(--activity-ink, #f5f5f5);
   --ai-surface: var(--activity-surface, #171717);

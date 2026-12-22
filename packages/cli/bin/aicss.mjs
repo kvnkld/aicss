@@ -4,7 +4,7 @@
  * This package contains no Pro source.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, isAbsolute } from "node:path";
 
 const BASE = (process.env.AICSS_REGISTRY_URL || "https://www.aicss.dev").replace(
   /\/$/,
@@ -24,6 +24,7 @@ Install AICSS component files into your project.
   npx @aicss/cli list
   npx @aicss/cli add <slug> [--framework react|vue|svelte] [--dir <path>] [--force]
 
+Files go to components/aicss/<slug>. With --dir they go to <path>/aicss/<slug>.
 Existing files are left as-is. Pass --force to overwrite them.
 
   AICSS_TOKEN         From ${BASE}/account (Pro components)
@@ -103,7 +104,8 @@ async function add(slug) {
   }
 
   const framework = flagValue("--framework", "react");
-  const dir = flagValue("--dir", ".");
+  const customDir = flagValue("--dir", "");
+  const dir = customDir || ".";
   const allowed = new Set(["react", "vue", "svelte"]);
   if (!allowed.has(framework)) {
     note(`Framework "${framework}" is not supported. Use react, vue, or svelte.`);
@@ -149,7 +151,15 @@ async function add(slug) {
   let written = 0;
   let skipped = 0;
   for (const file of files) {
-    const target = join(dir, file.target || file.path);
+    const name = file.target || file.path;
+    // --dir already names the components folder.
+    const target = join(dir, customDir ? name.replace(/^components\//, "") : name);
+    const inside = relative(dir, target);
+    if (inside.startsWith("..") || isAbsolute(inside)) {
+      note(`  skipped  ${name}  (outside the target folder)`);
+      skipped += 1;
+      continue;
+    }
     mkdirSync(dirname(target), { recursive: true });
     const existed = existsSync(target);
     if (existed && !force) {
@@ -170,7 +180,7 @@ async function add(slug) {
 
   note("");
   if (written && skipped) {
-    note(`Done. ${written} written, ${skipped} already present.`);
+    note(`Done. ${written} written, ${skipped} skipped.`);
   } else if (written) {
     note(`Done. ${written === 1 ? "1 file written." : `${written} files written.`}`);
   } else {

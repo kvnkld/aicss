@@ -43,7 +43,7 @@
   box-sizing: border-box;
 }
 
-:global([data-theme="dark"]) .card,
+:global([data-theme="dark"]) .card:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .card {
   --si-fg: #f5f5f5;
   --si-muted: #a3a3a3;

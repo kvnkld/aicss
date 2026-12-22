@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Actions,
   AutoHeight,
@@ -35,6 +35,7 @@ import {
   type RenderMap,
 } from "../shared/AgentCard";
 import { BRANDS } from "../shared/brands";
+import { landPath, project } from "./world";
 import t from "./Travel.module.css";
 
 /* ------------------------------------------------------------------------ */
@@ -155,7 +156,7 @@ export type FlightProps = Base & {
   confirmation?: string;
   /** A replacement found after a cancellation. */
   alternative?: { flight: string; time: string };
-  /** Draws the route strip on a real map. Without it the card draws its placeholder arc. */
+  /** Draws a map of your own. Without it the card draws its dotted world map, which needs `coords` on both airports. */
   renderMap?: RenderMap;
   /** Replaces the explanation in the notice of the current status. */
   note?: ReactNode;
@@ -575,26 +576,54 @@ function Ride({
 /* ------------------------------------------------------------------------ */
 
 const ARC_W = 340;
-const ARC_H = 76;
+const ARC_H = 112;
 const ARC_ASPECT = ARC_W / ARC_H;
 
 /** Puts the middle of the 14px plane on 0,0. By weight, not by its box: wings and nose are not even. */
 const PLANE_CENTER = "translate(-6.65 -7)";
 
-/** Placeholder land for the route strip: a loose outline of the continental US. */
-const LAND =
-  "M10 14 C40 9 80 8 118 9 L176 12 C200 14 222 17 240 13 C262 8 288 5 312 8 C324 10 334 14 336 20 C330 26 318 30 310 36 C304 44 298 52 292 60 C288 66 286 72 284 76 L256 76 C250 68 240 64 226 64 C214 64 206 70 198 76 L160 76 C152 68 140 63 124 62 C108 61 92 64 80 60 C64 55 48 54 36 48 C26 42 18 34 12 26 Z";
+/** Room around the route: the airport codes stand beside its ends, the plane needs its circle. */
+const ARC_PAD_X = 64;
+const ARC_PAD_Y = 22;
+
+/** Where the route lies on the world map and how far the view zooms in on it. */
+function routeView(from: GeoPoint, to: GeoPoint) {
+  const a = project(from);
+  const b = project(to);
+  // The short way around, also across the date line.
+  if (b.x - a.x > 180) b.x -= 360;
+  if (b.x - a.x < -180) b.x += 360;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  // Long flights bow towards the nearer pole, as they do on a globe.
+  const pole = from.lat + to.lat >= 0 ? -1 : 1;
+  const side = dx === 0 ? 1 : Math.sign(dx) * pole;
+  const c = { x: (a.x + b.x) / 2 - dy * 0.2 * side, y: (a.y + b.y) / 2 + dx * 0.2 * side };
+  const mid = { x: (a.x + b.x) / 4 + c.x / 2, y: (a.y + b.y) / 4 + c.y / 2 };
+  const xs = [a.x, b.x, mid.x];
+  const ys = [a.y, b.y, mid.y];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Never closer than about 13 degrees: a map of the world, not of a city.
+  const scale = Math.min(26, (ARC_W - ARC_PAD_X * 2) / (right - left || 1), (ARC_H - ARC_PAD_Y * 2) / (bottom - top || 1));
+  const x = (left + right) / 2;
+  const y = (top + bottom) / 2;
+  const at = (p: { x: number; y: number }) => ({
+    x: Number(((p.x - x) * scale + ARC_W / 2).toFixed(2)),
+    y: Number(((p.y - y) * scale + ARC_H / 2).toFixed(2)),
+  });
+  return { p0: at(a), p1: at(c), p2: at(b), land: landPath({ x, y, scale, width: ARC_W, height: ARC_H }) };
+}
 
 /**
- * A slim route strip for a flight: origin and destination joined by an arc,
- * the plane placed at `progress` along it. Drawn, so it needs no map key.
+ * The route on a dotted map of the world, zoomed to the two airports, with the
+ * plane at `progress` along the way. Drawn, so it needs no map key.
  */
-function FlightArc({ progress, muted, label, fromCode, toCode }: { progress: number; muted?: boolean; label: string; fromCode: string; toCode: string }) {
-  const id = useId().replace(/:/g, "");
-  // Origin New York sits east (right), destination San Francisco west (left).
-  const p0 = { x: 294, y: 32 };
-  const p2 = { x: 46, y: 44 };
-  const p1 = { x: 170, y: -8 };
+function FlightArc({ progress, muted, label, from, to }: { progress: number; muted?: boolean; label: string; from: Airport & { coords: GeoPoint }; to: Airport & { coords: GeoPoint } }) {
+  const { lat: lat0, lng: lng0 } = from.coords;
+  const { lat: lat1, lng: lng1 } = to.coords;
+  const { p0, p1, p2, land } = useMemo(() => routeView({ lat: lat0, lng: lng0 }, { lat: lat1, lng: lng1 }), [lat0, lng0, lat1, lng1]);
+  // Codes sit on the outer side of each end, clear of the plane at take-off.
+  const out = p0.x >= p2.x ? 1 : -1;
   const q = (a: number, b: number, c: number, k: number) => (1 - k) * (1 - k) * a + 2 * (1 - k) * k * b + k * k * c;
   const k = Math.min(1, Math.max(0, progress));
   const at = { x: q(p0.x, p1.x, p2.x, k), y: q(p0.y, p1.y, p2.y, k) };
@@ -610,22 +639,16 @@ function FlightArc({ progress, muted, label, fromCode, toCode }: { progress: num
   return (
     <div className={t.arc} data-muted={muted ? "" : undefined} role="img" aria-label={label}>
       <svg viewBox={`0 0 ${ARC_W} ${ARC_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <defs>
-          <pattern id={`${id}-dots`} width="5" height="5" patternUnits="userSpaceOnUse">
-            <circle cx="2.5" cy="2.5" r="1" className={t.arcDot} />
-          </pattern>
-        </defs>
-        <path d={LAND} fill={`url(#${id}-dots)`} />
+        <path d={land.d} className={t.arcLand} strokeDasharray={`0 ${land.step}`} strokeWidth={Number((1 + land.step * 0.22).toFixed(2))} />
         <path d={whole} className={t.arcRest} />
         {k > 0 && <path d={flown} className={t.arcFlown} />}
         <circle cx={p0.x} cy={p0.y} r="3.5" className={t.arcFrom} />
         <circle cx={p2.x} cy={p2.y} r="3.5" className={t.arcTo} />
-        {/* Codes sit on the outer side of each end, clear of the plane at take-off. */}
-        <text x={p0.x + 18} y={p0.y + 3.5} className={t.arcLabel} textAnchor="start">
-          {fromCode}
+        <text x={p0.x + 16 * out} y={p0.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "start" : "end"}>
+          {from.code}
         </text>
-        <text x={p2.x - 18} y={p2.y + 3.5} className={t.arcLabel} textAnchor="end">
-          {toCode}
+        <text x={p2.x - 16 * out} y={p2.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "end" : "start"}>
+          {to.code}
         </text>
         {/* Drawn into the strip, so plane, circle and line share one position and never round apart. */}
         <g className={t.arcPlane} transform={`translate(${at.x} ${at.y})`}>
@@ -758,7 +781,17 @@ function Flight({
             })}
           </MapFrame>
         ) : (
-          <FlightArc progress={shown} muted={cancelled} label={`Route from ${from.city} to ${to.city}`} fromCode={from.code} toCode={to.code} />
+          // Without coordinates there is no honest place for the route on a map.
+          from.coords &&
+          to.coords && (
+            <FlightArc
+              progress={shown}
+              muted={cancelled}
+              label={`Route from ${from.city} to ${to.city}`}
+              from={{ ...from, coords: from.coords }}
+              to={{ ...to, coords: to.coords }}
+            />
+          )
         )}
 
         <div className={t.route} data-muted={cancelled ? "" : undefined}>

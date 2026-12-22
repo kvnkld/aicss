@@ -138,7 +138,7 @@
   outline-offset: 1.5px;
 }
 
-:global([data-theme="dark"]) .track:focus-visible,
+:global([data-theme="dark"]) .track:not(:where(:global([data-theme="dark"] [data-theme="light"] *))):focus-visible,
 :global(.dark) .track:focus-visible {
   outline-color: #3d8bff;
 }

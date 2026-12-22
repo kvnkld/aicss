@@ -274,11 +274,11 @@
   min-width: 0;
 }
 
-/* ---------- Flight route strip (placeholder for a real map) ---------- */
+/* ---------- Flight route on the dotted world map ---------- */
 
 .arc {
   position: relative;
-  aspect-ratio: 340 / 76;
+  aspect-ratio: 340 / 112;
   overflow: hidden;
   border-radius: 8px;
   background: var(--ac-sunk);
@@ -299,13 +299,21 @@
   height: 100%;
 }
 
-.arcDot {
-  fill: var(--ac-faint);
+/* Dashes of no length with round caps: dots. */
+.arcLand {
+  fill: none;
+  stroke: var(--ac-faint);
+  stroke-linecap: round;
   opacity: 0.8;
 }
 
 .arcLabel {
   fill: var(--ac-muted);
+  /* Keeps the dots away from the letters. */
+  stroke: var(--ac-sunk);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.02em;

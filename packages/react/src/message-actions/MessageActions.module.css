@@ -23,7 +23,7 @@
   font-family: inherit;
 }
 
-:global([data-theme="dark"]) .root,
+:global([data-theme="dark"]) .root:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .root {
   --ma-fg: #f5f5f5;
   --ma-muted: #a3a3a3;

@@ -2,7 +2,7 @@
 
 .when {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   min-width: 0;
 }
@@ -33,7 +33,7 @@
 }
 
 .day {
-  padding: 3px 0 1px;
+  padding: 2px 0 1px;
   font-size: 19px;
   font-weight: 600;
   line-height: 24px;

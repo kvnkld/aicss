@@ -15,7 +15,7 @@
   vertical-align: middle;
 }
 
-:global([data-theme="dark"]) .root,
+:global([data-theme="dark"]) .root:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
 :global(.dark) .root {
   --bot-1: #73adff;
   --bot-2: #006aff;

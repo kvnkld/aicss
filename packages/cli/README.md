@@ -13,6 +13,10 @@ npx @aicss/cli add thinking-state --force
 npx @aicss/cli add image-generation   # requires AICSS_TOKEN
 ```
 
+Files go to `components/aicss/<component>/`. With `--dir src/components` they go to
+`src/components/aicss/<component>/`. Every component ships for React, Vue
+and Svelte, extra variants for React only. If a framework is missing, the CLI says so and writes nothing.
+
 Existing files are skipped. Use `--force` to overwrite.
 
 MIT for the CLI. Installed Pro components are covered by the AICSS terms.

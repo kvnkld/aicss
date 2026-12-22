@@ -6,6 +6,18 @@
   gap: 10px;
 }
 
+.orderHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.orderHead > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .amountRow {
   display: flex;
   align-items: center;
@@ -375,15 +387,6 @@
   max-width: 100%;
 }
 
-.pickArt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 0.5px var(--ac-line);
-  pointer-events: none;
-}
-
 .pick:hover:not(:disabled) .pickArt,
 .comparePick:hover:not(:disabled) .compareArt {
   background: color-mix(in srgb, var(--ac-fg) 4%, var(--ac-tile));
@@ -492,10 +495,6 @@
     0 0 0 0.5px var(--ac-stroke-active),
     0 0 0 2.5px var(--ac-ring);
   animation: pick-ring 220ms var(--ac-ease);
-}
-
-.pick[data-on] .pickArt::after {
-  opacity: 0;
 }
 
 @keyframes pick-ring {

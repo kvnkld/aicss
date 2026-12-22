@@ -382,7 +382,7 @@ export function SecureInput({
         : shownPhase === "filled"
           ? "Filled into the page."
           : shownPhase === "failed"
-            ? "Could not fill into the page — it may have moved or changed. Secret values were never shown to your Bot."
+            ? "Could not fill into the page. It may have moved or changed. Secret values were never shown to your Bot."
             : started(values)
               ? "Dismissed without sending."
               : "Dismissed without filling anything.";
