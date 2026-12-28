@@ -88,4 +88,10 @@ export const BRANDS = {
     ink: "#2f6bff",
     glyph: <path d="M12 2.8a7.2 7.2 0 0 1 7.2 7.2c0 5.1-5.4 10.1-6.6 11.1a.9.9 0 0 1-1.2 0C10.2 20.1 4.8 15.1 4.8 10A7.2 7.2 0 0 1 12 2.8Zm0 4.4a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z" fillRule="evenodd" />,
   },
+  /** Neighborhood café. A leaf. */
+  fernfig: {
+    name: "Fern & Fig",
+    color: "#2f6b4f",
+    glyph: <path d="M19.6 3.9c.7 9.2-2.8 15-9.3 15-1.5 0-2.8-.4-3.9-1.1l-1.5 2.3a1 1 0 0 1-1.7-1C5.4 14.7 9 11.5 13.7 9.6c-5 .9-8.5 3.2-10.1 6.3C2.6 9.3 8.3 4.2 19.6 3.9Z" />,
+  },
 } satisfies Record<string, Brand>;

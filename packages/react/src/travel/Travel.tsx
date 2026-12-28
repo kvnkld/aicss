@@ -14,13 +14,16 @@ import {
   Fine,
   Header,
   Icon,
+  Logo,
   MAP_ASPECT,
   MAP_POINTS,
   MapFrame,
+  MapSprite,
   MapView,
   Notice,
   Pill,
   Rating,
+  Reveal,
   Skeleton,
   Stack,
   Sub,
@@ -35,6 +38,8 @@ import {
   type RenderMap,
 } from "../shared/AgentCard";
 import { BRANDS } from "../shared/brands";
+import { TextSwap } from "../shared/TextSwap";
+import { AIRCRAFT, CARS, vehicleArt, type AircraftModel, type CarModel, type VehicleArt } from "./vehicles";
 import { landPath, project } from "./world";
 import t from "./Travel.module.css";
 
@@ -78,6 +83,8 @@ export type PlaceProps = Base & {
   opensAt?: string;
   closesAt?: string;
   source?: Brand;
+  /** The place's own logo, in a tile beside its name and rating. Without it the name stands alone. */
+  logo?: Brand;
   /** Where the place is, for a real map. */
   coords?: GeoPoint;
   /** Where the person is, for a real map. */
@@ -101,6 +108,8 @@ export type RideProps = Base & {
   dropoff?: string;
   /** Minutes until pickup while arriving. */
   arrivesIn?: number;
+  /** The car on the map: one of `CAR_MODELS`, your own picture from above, or "marker" for a plain round one. */
+  vehicle?: CarModel | "marker" | VehicleArt;
   /** Free waiting time ends at this time once the driver arrived. */
   waitUntil?: string;
   dropoffAt?: string;
@@ -151,6 +160,8 @@ export type FlightProps = Base & {
   seat?: string;
   belt?: string;
   delay?: string;
+  /** The plane on the map: one of `AIRCRAFT_MODELS`, your own picture from above, or "marker" for a plain round one. */
+  aircraft?: AircraftModel | "marker" | VehicleArt;
   /** 0 to 1 while in the air. */
   progress?: number;
   confirmation?: string;
@@ -182,7 +193,7 @@ const PLACE_WALK: [number, number][] = [
 
 function Place({
   status = "open",
-  name = "Fern & Fig",
+  name: given,
   category = "Café",
   rating = 4.6,
   reviews = "812",
@@ -193,6 +204,7 @@ function Place({
   opensAt = "08:00",
   closesAt = "22:00",
   source = BRANDS.wayfind,
+  logo: tile,
   coords = { lat: 40.7302, lng: -74.0028 },
   you = { lat: 40.7359, lng: -73.9911 },
   renderMap,
@@ -201,14 +213,22 @@ function Place({
   onWebsite,
   className,
 }: Omit<PlaceProps, "variant">) {
+  const name = given ?? BRANDS.fernfig.name;
+  // The demo place brings its own logo; a place of yours only shows the one you pass.
+  const logo = tile ?? (given === undefined ? BRANDS.fernfig : undefined);
   if (status === "loading") {
     return (
       <Card label="Loading place" busy className={className} data-variant="place" data-status="loading">
         <AutoHeight>
           <Skeleton width="100%" height={0} style={{ aspectRatio: "340 / 150", height: "auto", borderRadius: 8 }} />
           <Stack gap={2}>
-            <Skeleton width="46%" height={14} style={{ margin: "3px 0" }} />
-            <Skeleton width="52%" height={11} style={{ margin: "3.5px 0" }} />
+            <div className={t.place} data-logo={logo ? "" : undefined}>
+              {logo && <Skeleton width={38} height={38} radius={9} />}
+              <Stack gap={2}>
+                <Skeleton width="46%" height={14} style={{ margin: "3px 0" }} />
+                <Skeleton width="52%" height={11} style={{ margin: "3.5px 0" }} />
+              </Stack>
+            </div>
             <Skeleton width="70%" height={11} style={{ margin: "3.5px 0" }} />
             <Skeleton width="40%" height={11} style={{ margin: "3.5px 0" }} />
           </Stack>
@@ -257,24 +277,29 @@ function Place({
             route={PLACE_WALK}
             dashed
             markers={[
-              { kind: "dot", at: PLACE_YOU, hollow: true },
+              { kind: "dot", at: PLACE_YOU, hollow: true, live: true },
               { kind: "pin", at: PLACE_PIN },
             ]}
             chip={distanceChip}
           />
         )}
         <Stack gap={2}>
-          <div className={t.split}>
-            <Title>{name}</Title>
-            <Fine>{source.name}</Fine>
-          </div>
-          <div className={t.meta}>
-            <span>
-              <Rating value={rating} />
-              <span>({reviews})</span>
-            </span>
-            <span>{category}</span>
-            <span>{price}</span>
+          <div className={t.place} data-logo={logo ? "" : undefined}>
+            {logo && <Logo brand={logo} size="xl" />}
+            <Stack gap={2}>
+              <div className={t.split}>
+                <Title>{name}</Title>
+                <Fine>{source.name}</Fine>
+              </div>
+              <div className={t.meta}>
+                <span>
+                  <Rating value={rating} />
+                  <span>({reviews})</span>
+                </span>
+                <span>{category}</span>
+                <span>{price}</span>
+              </div>
+            </Stack>
           </div>
           <Sub one>{address}</Sub>
           <Sub tone={now.tone}>{now.text}</Sub>
@@ -297,7 +322,7 @@ function Place({
 /* Ride: from quote to drop-off                                              */
 /* ------------------------------------------------------------------------ */
 
-const DRIVER: Driver = { name: "Marcus Reed", rating: 4.9, car: "Black Toyota Camry", plate: "T748213C" };
+const DRIVER: Driver = { name: "Marcus Reed", rating: 4.9, car: "White Toyota Camry", plate: "T748213C" };
 
 /** The driver comes up the street to the pickup at the start of the trip route. */
 const APPROACH: [number, number][] = [
@@ -320,6 +345,7 @@ function Ride({
   fare = "$27.40",
   estimate = "$24 to 30",
   progress = 0.55,
+  vehicle = "sedan",
   pickupCoords = { lat: 40.7527, lng: -73.9772 },
   dropoffCoords = { lat: 40.7410, lng: -73.9970 },
   driverCoords = { lat: 40.7505, lng: -73.9734 },
@@ -337,6 +363,11 @@ function Ride({
 }: Omit<RideProps, "variant">) {
   const [phase, setPhase] = useSynced<RideStatus>(status, onStatusChange);
   const [stars, setStars] = useState(0);
+  const car = vehicleArt(CARS, vehicle);
+  // The card follows the driver row only between searching and arriving: everywhere else the parts below change height too.
+  const [step, setStep] = useState({ from: phase, to: phase });
+  if (step.to !== phase) setStep({ from: step.to, to: phase });
+  const onlyRow = [step.from, step.to].every((it) => it === "searching" || it === "arriving");
   const start = MAP_POINTS.route[0];
   const end = MAP_POINTS.route[MAP_POINTS.route.length - 1];
   const first = driver.name.split(" ")[0];
@@ -410,12 +441,13 @@ function Ride({
         route={APPROACH}
         progress={0.35}
         vehicle="car"
+        art={car}
         markers={[{ kind: "dot", at: start, hollow: true }]}
       />
     ) : phase === "arrived" ? (
-      <MapView label={`Driver is at ${pickup}`} short route={APPROACH} progress={1} vehicle="car" />
+      <MapView label={`Driver is at ${pickup}`} short route={APPROACH} progress={1} vehicle="car" art={car} />
     ) : phase === "on-trip" ? (
-      <MapView label={`On the way to ${dropoff}`} short route={MAP_POINTS.route} progress={progress} vehicle="car" markers={[{ kind: "pin", at: end }]} />
+      <MapView label={`On the way to ${dropoff}`} short route={MAP_POINTS.route} progress={progress} vehicle="car" art={car} markers={[{ kind: "pin", at: end }]} />
     ) : (
       <MapView
         label={`Trip from ${pickup} to ${dropoff}`}
@@ -430,7 +462,7 @@ function Ride({
     );
 
   const showDriver = phase === "arriving" || phase === "arrived" || phase === "on-trip" || phase === "completed";
-  const mapKey = phase === "searching" || phase === "no-drivers" ? "s" : phase === "arriving" || phase === "arrived" ? "a" : "t";
+  const mapKey = phase === "searching" || phase === "no-drivers" ? "s" : phase === "arriving" || phase === "arrived" ? "a" : phase === "on-trip" ? "d" : "t";
 
   const right: Partial<Record<RideStatus, [string, string]>> = {
     review: ["in 5 min", ""],
@@ -456,7 +488,8 @@ function Ride({
           <Title>{title[phase]}</Title>
         </Crossfade>
 
-        {showDriver && (
+        {/* Opens its own row, so the stops below glide down instead of jumping. */}
+        <Reveal show={showDriver} follow={onlyRow}>
           <div className={t.driver}>
             <Avatar name={driver.name} src={driver.photo} />
             <span className={t.driverText}>
@@ -464,25 +497,29 @@ function Ride({
                 {driver.name}
                 <Rating value={driver.rating} />
               </span>
-              <span className={t.car}>{driver.car}</span>
+              <span key={driver.car} className={t.car}>
+                {driver.car}
+              </span>
             </span>
-            <span className={t.plate}>{driver.plate}</span>
+            <span className={t.plate}>
+              <TextSwap value={driver.plate} align="end" />
+            </span>
           </div>
-        )}
+        </Reveal>
 
         <ol className={t.stops} aria-label="Trip">
           <li className={t.stop}>
             <span className={t.stopMark} aria-hidden />
             <span className={t.stopText}>
               <span>{pickup}</span>
-              <span>{pickupRight}</span>
+              <TextSwap value={pickupRight} align="end" />
             </span>
           </li>
           <li className={t.stop} data-end="">
             <span className={t.stopMark} aria-hidden />
             <span className={t.stopText}>
               <span>{dropoff}</span>
-              <span>{dropoffRight}</span>
+              <TextSwap value={dropoffRight} align="end" />
             </span>
           </li>
         </ol>
@@ -556,7 +593,9 @@ function Ride({
                     onRate?.(n);
                   }}
                 />
-                <Fine>{stars ? "Thanks, rating sent" : `How was the ride with ${first}?`}</Fine>
+                <Fine>
+                  <TextSwap value={stars ? "Thanks, rating sent" : `How was the ride with ${first}?`} align="center" />
+                </Fine>
               </div>
             )}
             {phase === "cancelled" && (
@@ -618,7 +657,12 @@ function routeView(from: GeoPoint, to: GeoPoint) {
  * The route on a dotted map of the world, zoomed to the two airports, with the
  * plane at `progress` along the way. Drawn, so it needs no map key.
  */
-function FlightArc({ progress, muted, label, from, to }: { progress: number; muted?: boolean; label: string; from: Airport & { coords: GeoPoint }; to: Airport & { coords: GeoPoint } }) {
+function FlightArc({ progress, aircraft, muted, label, from, to }: { progress: number; aircraft?: VehicleArt; muted?: boolean; label: string; from: Airport & { coords: GeoPoint }; to: Airport & { coords: GeoPoint } }) {
+  // A dot under a parked plane would show between its wings: it appears once the plane is clear of it.
+  const clear = (p: { x: number; y: number }) =>
+    aircraft ? Math.min(1, Math.max(0, (Math.hypot(at.x - p.x, at.y - p.y) - aircraft.width / 2 - 4) / 6)) : undefined;
+  // The codes keep clear of the wings when the plane stands at the gate.
+  const gap = aircraft ? Math.max(aircraft.width, aircraft.height) / 2 + 6 : 16;
   const { lat: lat0, lng: lng0 } = from.coords;
   const { lat: lat1, lng: lng1 } = to.coords;
   const { p0, p1, p2, land } = useMemo(() => routeView({ lat: lat0, lng: lng0 }, { lat: lat1, lng: lng1 }), [lat0, lng0, lat1, lng1]);
@@ -642,21 +686,25 @@ function FlightArc({ progress, muted, label, from, to }: { progress: number; mut
         <path d={land.d} className={t.arcLand} strokeDasharray={`0 ${land.step}`} strokeWidth={Number((1 + land.step * 0.22).toFixed(2))} />
         <path d={whole} className={t.arcRest} />
         {k > 0 && <path d={flown} className={t.arcFlown} />}
-        <circle cx={p0.x} cy={p0.y} r="3.5" className={t.arcFrom} />
-        <circle cx={p2.x} cy={p2.y} r="3.5" className={t.arcTo} />
-        <text x={p0.x + 16 * out} y={p0.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "start" : "end"}>
+        <circle cx={p0.x} cy={p0.y} r="3.5" className={t.arcFrom} opacity={clear(p0)} />
+        <circle cx={p2.x} cy={p2.y} r="3.5" className={t.arcTo} opacity={clear(p2)} />
+        <text x={p0.x + gap * out} y={p0.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "start" : "end"}>
           {from.code}
         </text>
-        <text x={p2.x - 16 * out} y={p2.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "end" : "start"}>
+        <text x={p2.x - gap * out} y={p2.y + 3.5} className={t.arcLabel} textAnchor={out > 0 ? "end" : "start"}>
           {to.code}
         </text>
         {/* Drawn into the strip, so plane, circle and line share one position and never round apart. */}
-        <g className={t.arcPlane} transform={`translate(${at.x} ${at.y})`}>
-          <circle r="11" />
-          <g transform={`rotate(${angle}) ${PLANE_CENTER}`}>
-            <Icon.plane size={14} />
+        {aircraft ? (
+          <MapSprite art={aircraft} x={at.x} y={at.y} angle={angle} air />
+        ) : (
+          <g className={t.arcPlane} transform={`translate(${at.x} ${at.y})`}>
+            <circle r="11" />
+            <g transform={`rotate(${angle}) ${PLANE_CENTER}`}>
+              <Icon.plane size={14} />
+            </g>
           </g>
-        </g>
+        )}
       </svg>
     </div>
   );
@@ -682,6 +730,7 @@ function Flight({
   belt = "7",
   delay = "45 min",
   progress = 0.62,
+  aircraft = "airliner",
   confirmation = "QX7P2M",
   alternative = { flight: "NL 218", time: "11:15" },
   renderMap,
@@ -732,18 +781,21 @@ function Flight({
           { label: "Terminal", value: terminal },
           {
             label: "Gate",
-            value:
-              status === "gate-change" ? (
-                <>
-                  <Was>{oldGate}</Was>
-                  {gate}
-                </>
-              ) : (
-                gate
-              ),
+            value: (
+              <TextSwap value={status === "gate-change" ? `${oldGate} ${gate}` : gate}>
+                {status === "gate-change" ? (
+                  <>
+                    <Was>{oldGate}</Was>
+                    {gate}
+                  </>
+                ) : (
+                  gate
+                )}
+              </TextSwap>
+            ),
             changed: status === "gate-change",
           },
-          { label: "Boarding", value: status === "boarding" ? "Now" : delayed ? newBoarding : boarding },
+          { label: "Boarding", value: <TextSwap value={status === "boarding" ? "Now" : delayed ? newBoarding : boarding} /> },
           { label: "Seat", value: seat },
         ];
 
@@ -786,6 +838,7 @@ function Flight({
           to.coords && (
             <FlightArc
               progress={shown}
+              aircraft={vehicleArt(AIRCRAFT, aircraft)}
               muted={cancelled}
               label={`Route from ${from.city} to ${to.city}`}
               from={{ ...from, coords: from.coords }}
@@ -809,7 +862,12 @@ function Flight({
                 </g>
               </svg>
             </span>
-            <span className={t.duration}>{status === "in-air" ? `${remaining} left` : duration}</span>
+            <span className={t.duration}>
+              {/* One swap when the countdown starts and one when it ends, not one per minute. */}
+              <TextSwap value={status === "in-air" ? "left" : duration} align="center">
+                {status === "in-air" ? `${remaining} left` : duration}
+              </TextSwap>
+            </span>
           </span>
           <span className={t.port} data-end="">
             <span className={t.code}>{to.code}</span>
@@ -818,7 +876,11 @@ function Flight({
           </span>
         </div>
 
-        {!cancelled && <Facts facts={facts} />}
+        {!cancelled && (
+          <Crossfade k={status === "landed" ? "arrival" : "departure"}>
+            <Facts facts={facts} />
+          </Crossfade>
+        )}
 
         {/* The outcome region crossfades as a whole when the state changes. */}
         <Crossfade k={status}>
@@ -895,4 +957,4 @@ export function TravelCard(props: TravelCardProps) {
   }
 }
 
-export type { Brand };
+export type { Brand, VehicleArt };

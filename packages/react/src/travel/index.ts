@@ -6,6 +6,8 @@ export {
   RIDE_STATUSES,
   FLIGHT_STATUSES,
 } from "./Travel";
+export { AIRCRAFT, AIRCRAFT_MODELS, CARS, CAR_MODELS } from "./vehicles";
+export type { AircraftModel, CarModel, VehicleArt } from "./vehicles";
 export type {
   TravelCardProps,
   TravelVariant,

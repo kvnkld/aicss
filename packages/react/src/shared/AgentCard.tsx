@@ -441,8 +441,10 @@ export function AutoHeight({ children, gap = 12 }: { children: ReactNode; gap?: 
  * A section that comes and goes with the state (a map while out for delivery):
  * it opens its own row while fading in, and closes it again on the way out,
  * so what sits below glides instead of jumping. `gap` is the AutoHeight gap.
+ * Pass `follow={false}` when other parts change height at the same moment, so
+ * the card eases over all of it.
  */
-export function Reveal({ show, gap = 12, children }: { show: boolean; gap?: number; children: ReactNode }) {
+export function Reveal({ show, gap = 12, follow = true, children }: { show: boolean; gap?: number; follow?: boolean; children: ReactNode }) {
   const still = useStill();
   // Only content that is open from the first paint skips the animation; any later change animates.
   const [calm, setCalm] = useState(still && show);
@@ -462,7 +464,7 @@ export function Reveal({ show, gap = 12, children }: { show: boolean; gap?: numb
     }
     // The row eases itself, so the AutoHeight around it follows frame by frame instead of easing behind it.
     const autos: HTMLElement[] = [];
-    for (let el = root.current?.parentElement ?? null; el; el = el.parentElement) {
+    for (let el = follow ? (root.current?.parentElement ?? null) : null; el; el = el.parentElement) {
       if (el.classList.contains(s.auto)) autos.push(el);
     }
     autos.forEach((el) => (el.dataset.follow = ""));
@@ -482,6 +484,8 @@ export function Reveal({ show, gap = 12, children }: { show: boolean; gap?: numb
       window.clearTimeout(timer);
       window.clearTimeout(release);
     };
+    // `follow` counts at the moment `show` changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
   if (!mounted) return null;
@@ -607,8 +611,8 @@ function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-export function Logo({ brand, size = "md" }: { brand: Brand; size?: "md" | "lg" }) {
-  const px = brand.full ? "100%" : size === "lg" ? 20 : 14;
+export function Logo({ brand, size = "md" }: { brand: Brand; size?: "md" | "lg" | "xl" }) {
+  const px = brand.full ? "100%" : size === "xl" ? 24 : size === "lg" ? 20 : 14;
   return (
     <span
       className={s.logo}
@@ -1276,11 +1280,61 @@ export function useEasedProgress(target: number | undefined, ms = 700) {
   return shown;
 }
 
+/** A picture of a vehicle from straight above, nose to the right. Sizes in map pixels (a card's map is 340 wide). */
+export type VehicleArt = { src: string; width: number; height: number };
+
+/**
+ * A vehicle lying flat in the map, part of the drawing like the streets. A new
+ * picture fades over the old one, so a change of car never blinks.
+ */
+export function MapSprite({ art, x, y, angle, air }: { art: VehicleArt; x: number; y: number; angle: number; air?: boolean }) {
+  const [items, setItems] = useState([{ key: 0, art }]);
+  const last = items[items.length - 1];
+  if (last.art.src !== art.src) setItems([last, { key: last.key + 1, art }]);
+  useEffect(() => {
+    if (items.length < 2) return;
+    const t = setTimeout(() => setItems((all) => all.slice(-1)), 520);
+    return () => clearTimeout(t);
+  }, [items]);
+  return (
+    <g className={s.sprite} data-air={air ? "" : undefined} transform={`translate(${x} ${y})`}>
+      <g transform={`rotate(${angle})`}>
+        {items.map((it, i) => {
+          const out = i < items.length - 1;
+          // The one on show follows the prop, so a new size counts even when the picture stays.
+          const { src, width, height } = out ? it.art : art;
+          return (
+            <g key={it.key} className={s.spriteItem} data-first={it.key === 0 ? "" : undefined} data-out={out ? "" : undefined}>
+              <image href={src} x={-width / 2} y={-height / 2} width={width} height={height} />
+            </g>
+          );
+        })}
+      </g>
+    </g>
+  );
+}
+
+/** Where a vehicle is and where it points: averaged over a stretch of road, so it steers through corners. */
+function steer(points: Pt[], t: number, reach = 8) {
+  const total = routeLength(points);
+  const at = (d: number) => splitRoute(points, Math.min(1, Math.max(0, t + d / total))).at;
+  let x = 0;
+  let y = 0;
+  for (let i = -8; i <= 8; i++) {
+    const p = at((i / 8) * reach);
+    x += p[0] / 17;
+    y += p[1] / 17;
+  }
+  const [a, b] = [at(-reach), at(reach)];
+  return { x, y, angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI };
+}
+
 export const MAP_ASPECT = { tall: 340 / 150, short: 340 / 124 };
 
 export type MapMarker =
   | { kind: "pin"; at: Pt; label?: string }
-  | { kind: "dot"; at: Pt; hollow?: boolean; label?: string };
+  /** `live` marks where the person is right now: a faint circle breathes around the dot. */
+  | { kind: "dot"; at: Pt; hollow?: boolean; live?: boolean; label?: string };
 
 export const MAP_POINTS = {
   center: [178, 78] as Pt,
@@ -1307,6 +1361,7 @@ export function MapView({
   route,
   progress,
   vehicle,
+  art,
   searching,
   chip,
   short,
@@ -1319,6 +1374,8 @@ export function MapView({
   /** 0 to 1: where the vehicle is along the route. */
   progress?: number;
   vehicle?: "car" | "truck";
+  /** A picture of the vehicle, instead of the round marker. */
+  art?: VehicleArt;
   /** Pulses around the first marker while a match is being found. */
   searching?: boolean;
   chip?: ReactNode;
@@ -1399,7 +1456,8 @@ export function MapView({
           </>
         )}
         {/* Drawn into the map, not laid over it: circle, icon and route share one position and never round apart. */}
-        {split && vehicle && (
+        {split && art && route && <MapSprite art={art} {...steer(route, shown ?? 0)} />}
+        {split && vehicle && !art && (
           <g className={s.vehicle} transform={`translate(${split.at[0]} ${split.at[1]})`}>
             <circle className={s.vehicleRing} r="13" />
             <circle className={s.vehicleBody} r="11" />
@@ -1428,6 +1486,7 @@ export function MapView({
           </span>
         ) : (
           <span key={i} className={s.marker} style={place(m.at)} aria-hidden>
+            {m.live && <span className={s.live} />}
             <span className={s.dot} data-hollow={m.hollow ? "" : undefined} />
           </span>
         ),
@@ -1455,6 +1514,12 @@ export function IconTile({ icon, size = "md" }: { icon: IconName; size?: "md" | 
 
 export function Rating({ value, onChange, label = "Rate" }: { value: number; onChange?: (next: number) => void; label?: string }) {
   const [hover, setHover] = useState(0);
+  // Counts the picks, so the stars celebrate every new one.
+  const [picks, setPicks] = useState(0);
+  const pick = (next: number) => {
+    setPicks((n) => n + 1);
+    onChange?.(next);
+  };
   const shown = hover || value;
   if (!onChange) {
     return (
@@ -1478,18 +1543,20 @@ export function Rating({ value, onChange, label = "Rate" }: { value: number; onC
           className={s.star}
           data-on={n <= shown ? "" : undefined}
           onPointerEnter={() => setHover(n)}
-          onClick={() => onChange(n)}
+          onClick={() => pick(n)}
           onKeyDown={(event) => {
             const step = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
             if (!step) return;
             event.preventDefault();
             const next = Math.min(5, Math.max(1, n + step));
-            onChange(next);
+            pick(next);
             const sibling = (event.currentTarget.parentElement?.children[next - 1] as HTMLButtonElement | undefined);
             sibling?.focus();
           }}
         >
-          <Icon.star size={20} />
+          <span key={picks} className={s.starShape} data-pop={picks && n <= value ? "" : undefined} style={{ "--i": n - 1 } as CSSProperties}>
+            <Icon.star size={20} />
+          </span>
         </button>
       ))}
     </span>

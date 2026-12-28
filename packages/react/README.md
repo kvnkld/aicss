@@ -36,4 +36,20 @@ import { MessageDraftCard } from "@aicss/react/message-draft";
 - `schedule`: `event`, `routine`
 - `message-draft`: `email`, `chat`
 
+### Cars and planes
+
+The travel maps draw the vehicle from above. Pick one of five cars and five planes by name:
+
+```tsx
+<TravelCard variant="ride" vehicle="suv" />
+<TravelCard variant="flight" aircraft="jumbo" />
+```
+
+- `vehicle`: `sedan` (default), `suv`, `compact`, `van`, `coupe`
+- `aircraft`: `airliner` (default), `jumbo`, `jet`, `turboprop`, `propeller`
+
+`"marker"` shows a plain round marker instead. For your own picture, pass `{ src, width, height }`: seen from above, nose to the right, size in map pixels. `CARS`, `AIRCRAFT`, `CAR_MODELS` and `AIRCRAFT_MODELS` are exported, for a picker.
+
+A place shows its logo beside the name when you pass one: `<TravelCard variant="place" name="Your place" logo={{ name: "Your place", src: "/logo.png" }} />`
+
 Docs: [https://www.aicss.dev](https://www.aicss.dev)

@@ -8,6 +8,15 @@
   min-width: 0;
 }
 
+/* The logo stands beside the name and the rating, as tall as both lines. */
+.place[data-logo] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -55,6 +64,20 @@
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
+  animation: car-in 320ms ease both;
+}
+
+/* A new car fades in with its picture. */
+@keyframes car-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car {
+    animation: none;
+  }
 }
 
 .plate {
@@ -120,7 +143,7 @@
 .stopText {
   display: flex;
   flex: 1;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
@@ -369,4 +392,8 @@
 
 .arc[data-muted] .arcPlane {
   color: var(--ac-faint);
+}
+
+.arc[data-muted] image {
+  opacity: 0.45;
 }
