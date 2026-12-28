@@ -1333,8 +1333,8 @@ export const MAP_ASPECT = { tall: 340 / 150, short: 340 / 124 };
 
 export type MapMarker =
   | { kind: "pin"; at: Pt; label?: string }
-  /** `live` marks where the person is right now: a faint circle breathes around the dot. */
-  | { kind: "dot"; at: Pt; hollow?: boolean; live?: boolean; label?: string };
+  /** `live` marks where the person is right now and pulses. `passed` is a start left behind: grey, and under the vehicle. */
+  | { kind: "dot"; at: Pt; hollow?: boolean; live?: boolean; passed?: boolean; label?: string };
 
 export const MAP_POINTS = {
   center: [178, 78] as Pt,
@@ -1362,7 +1362,6 @@ export function MapView({
   progress,
   vehicle,
   art,
-  searching,
   chip,
   short,
   dashed,
@@ -1376,8 +1375,6 @@ export function MapView({
   vehicle?: "car" | "truck";
   /** A picture of the vehicle, instead of the round marker. */
   art?: VehicleArt;
-  /** Pulses around the first marker while a match is being found. */
-  searching?: boolean;
   chip?: ReactNode;
   /** A shorter crop for compact cards. */
   short?: boolean;
@@ -1455,6 +1452,7 @@ export function MapView({
             <path className={s.mapRoute} d={toPath(split.ahead)} strokeWidth="3" />
           </>
         )}
+        {markers.map((m, i) => m.kind === "dot" && m.passed && <circle key={i} className={s.dotPassed} cx={m.at[0]} cy={m.at[1]} r="4.85" />)}
         {/* Drawn into the map, not laid over it: circle, icon and route share one position and never round apart. */}
         {split && art && route && <MapSprite art={art} {...steer(route, shown ?? 0)} />}
         {split && vehicle && !art && (
@@ -1469,13 +1467,6 @@ export function MapView({
         )}
       </svg>
 
-      {searching && markers[0] && (
-        <span className={s.marker} style={place(markers[0].at)} aria-hidden>
-          <span className={s.radar} />
-          <span className={s.radar} data-late="" />
-        </span>
-      )}
-
       {markers.map((m, i) =>
         m.kind === "pin" ? (
           <span key={i} className={cx(s.marker, s.pin)} style={place(m.at)} aria-hidden>
@@ -1484,9 +1475,14 @@ export function MapView({
               <circle className={s.pinDot} cx="11" cy="10.8" r="3.6" />
             </svg>
           </span>
-        ) : (
+        ) : m.passed ? null : (
           <span key={i} className={s.marker} style={place(m.at)} aria-hidden>
-            {m.live && <span className={s.live} />}
+            {m.live && (
+              <>
+                <span className={s.radar} />
+                <span className={s.radar} data-late="" />
+              </>
+            )}
             <span className={s.dot} data-hollow={m.hollow ? "" : undefined} />
           </span>
         ),
@@ -1514,10 +1510,10 @@ export function IconTile({ icon, size = "md" }: { icon: IconName; size?: "md" | 
 
 export function Rating({ value, onChange, label = "Rate" }: { value: number; onChange?: (next: number) => void; label?: string }) {
   const [hover, setHover] = useState(0);
-  // Counts the picks, so the stars celebrate every new one.
-  const [picks, setPicks] = useState(0);
+  // How many stars the first pick lit: only that one is celebrated, a correction just changes the colour.
+  const [pop, setPop] = useState<number | null>(null);
   const pick = (next: number) => {
-    setPicks((n) => n + 1);
+    setPop(pop === null && !value ? next : 0);
     onChange?.(next);
   };
   const shown = hover || value;
@@ -1554,7 +1550,7 @@ export function Rating({ value, onChange, label = "Rate" }: { value: number; onC
             sibling?.focus();
           }}
         >
-          <span key={picks} className={s.starShape} data-pop={picks && n <= value ? "" : undefined} style={{ "--i": n - 1 } as CSSProperties}>
+          <span className={s.starShape} data-pop={n <= (pop ?? 0) && n <= value ? "" : undefined} style={{ "--i": n - 1 } as CSSProperties}>
             <Icon.star size={20} />
           </span>
         </button>

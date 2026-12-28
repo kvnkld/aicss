@@ -1384,6 +1384,13 @@
     0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
+/* Where the ride began: part of the road already driven, so it lies under the car in the grey of that line. */
+.dotPassed {
+  fill: var(--ac-card);
+  stroke: color-mix(in srgb, var(--ac-map-route) 18%, var(--ac-map-road));
+  stroke-width: 3.2;
+}
+
 .dot[data-hollow] {
   background: var(--ac-card);
   box-shadow:
@@ -1410,7 +1417,7 @@
 }
 
 .sprite[data-air] {
-  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.8)) drop-shadow(0 1.2px 1.6px rgba(0, 0, 0, 0.24));
+  filter: drop-shadow(0 0 0.35px rgba(0, 0, 0, 0.4)) drop-shadow(0 0.5px 0.9px rgba(0, 0, 0, 0.08));
 }
 
 /* On the dark map a fine light edge keeps dark vehicles readable. */
@@ -1422,6 +1429,18 @@
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme])) .sprite {
     filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.8)) drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.5));
+  }
+}
+
+/* Planes are light already: on the dark map a breath of shade is enough. */
+:global([data-theme="dark"]) .sprite[data-air]:not(:where(:global([data-theme="dark"] [data-theme="light"] *))),
+:global(.dark) .sprite[data-air] {
+  filter: drop-shadow(0 0.5px 0.9px rgba(0, 0, 0, 0.25));
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme])) .sprite[data-air] {
+    filter: drop-shadow(0 0.5px 0.9px rgba(0, 0, 0, 0.25));
   }
 }
 
@@ -1468,37 +1487,15 @@
   }
 }
 
-/* The live location: a faint circle that breathes behind the dot. */
-.live {
-  position: absolute;
-  z-index: -1;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ac-map-route) 10%, transparent);
-  animation: ac-live 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-}
-
-.xfadeItem[data-out] .live {
-  animation: none;
-}
-
-@keyframes ac-live {
-  from {
-    transform: scale(0.62);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
+/* Where the person is right now: rings run out from under the dot, one after the other. */
 .radar {
   position: absolute;
+  z-index: -1;
   width: 56px;
   height: 56px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ac-map-route) 10%, transparent);
-  animation: ac-radar 2.4s var(--ac-ease) infinite;
+  animation: ac-radar 2.4s var(--ac-ease) infinite backwards;
 }
 
 /* The outgoing copy of a map would start its pulse again: it leaves without one. */
@@ -1728,7 +1725,6 @@
   .enter,
   .node::before,
   .radar,
-  .live,
   .skel,
   .spin,
   .swapIcon,
@@ -1800,7 +1796,7 @@
   outline-offset: -2px;
 }
 
-/* A pick runs through the stars: each one breathes in and swells gently into its colour. */
+/* The first pick runs through the stars: each one breathes in and swells gently into its colour. */
 .starShape {
   position: relative;
   display: grid;
@@ -1812,13 +1808,14 @@
   animation: ac-star 560ms cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i) * 65ms) backwards;
 }
 
-/* A breath of warm light behind it, gone as soon as it settles. */
+/* A breath of warm light behind it, once: gone as soon as the star settles. */
 .starShape[data-pop]::before {
   content: "";
   position: absolute;
   inset: -7px;
   border-radius: 999px;
   background: radial-gradient(closest-side, rgba(245, 165, 36, 0.32), rgba(245, 165, 36, 0));
+  opacity: 0;
   animation: ac-star-glow 700ms cubic-bezier(0.45, 0, 0.3, 1) calc(var(--i) * 65ms + 60ms) backwards;
 }
 
@@ -1863,9 +1860,6 @@
   .starShape[data-pop] > svg,
   .starShape[data-pop]::before {
     animation: none;
-  }
-  .starShape[data-pop]::before {
-    opacity: 0;
   }
 }
 

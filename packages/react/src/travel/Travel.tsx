@@ -433,7 +433,7 @@ function Ride({
       {renderMap(request)}
     </MapFrame>
   ) : phase === "searching" || phase === "no-drivers" ? (
-      <MapView label={`Looking for drivers near ${pickup}`} short searching={phase === "searching"} markers={[{ kind: "dot", at: start }]} />
+      <MapView label={`Looking for drivers near ${pickup}`} short markers={[{ kind: "dot", at: start, hollow: true, live: phase === "searching" }]} />
     ) : phase === "arriving" ? (
       <MapView
         label={`Driver is ${arrivesIn} minutes from ${pickup}`}
@@ -447,7 +447,7 @@ function Ride({
     ) : phase === "arrived" ? (
       <MapView label={`Driver is at ${pickup}`} short route={APPROACH} progress={1} vehicle="car" art={car} />
     ) : phase === "on-trip" ? (
-      <MapView label={`On the way to ${dropoff}`} short route={MAP_POINTS.route} progress={progress} vehicle="car" art={car} markers={[{ kind: "pin", at: end }]} />
+      <MapView label={`On the way to ${dropoff}`} short route={MAP_POINTS.route} progress={progress} vehicle="car" art={car} markers={[{ kind: "dot", at: start, passed: true }, { kind: "pin", at: end }]} />
     ) : (
       <MapView
         label={`Trip from ${pickup} to ${dropoff}`}
